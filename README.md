@@ -1,5 +1,7 @@
 # orchestrator-lite
 
+**[Install](INSTALL.md)**
+
 A very light-weight approach to managing agents from cards to increase your velocity. 
 
 Sometimes you want an enterprise grade software factory, integrated with SaaS ticketing systems and cloud infrastructure. Other times you just want some simple light scripts that let you split up work and spin up agents really easily, quickly and cheaply. When you want the latter, you want orchestrator-lite. (If you want a bunch of musicians on a diet, you're in the wrong place.)
@@ -9,28 +11,6 @@ Cards in, finished branches out: start a card and a background agent (Claude or 
 ## Requirements
 
 `pwsh` 7.3 or later, `git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI.
-
-## Install
-
-In your git repo:
-
-1. Install the skills with [`npx skills`](https://github.com/vercel-labs/skills) (drop an `-a` if you only use one agent; `--copy` makes real folders instead of symlinks):
-
-   ```
-   npx skills add AndyBevan/orchestrator-lite -a claude-code -a codex --copy -y
-   ```
-
-   This puts `backlog`, `card-new` and `slicemaster` in `.claude/skills/` and `.agents/skills/`, and writes `skills-lock.json`.
-2. Set the repo up (use `.agents/skills/` instead if you only use Codex):
-
-   ```
-   pwsh .claude/skills/slicemaster/scripts/init.ps1
-   ```
-
-   This creates `.orchestration/` (config, a worktree setup hook, a pre-push check) and sets up Backlog.md with `card` ids.
-3. Edit `.orchestration/orchestration-config.json` and `post-worktree-create.ps1` for your repo (see Configuration), then commit.
-
-TODO: updating and removing the skills, and installing from a private repo.
 
 ## Quick start
 

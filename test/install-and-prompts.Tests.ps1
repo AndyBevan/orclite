@@ -16,7 +16,7 @@ Describe 'install and prompts' {
     AfterEach { Reset-Config }
 
     Describe 'install and card creation' {
-        It 'init.ps1 succeeds' { $installed | Should -BeTrue }
+        It 'setup-repo.ps1 succeeds' { $installed | Should -BeTrue }
         It 'creates backlog/config.yml' { Test-Path 'backlog/config.yml' | Should -BeTrue }
         It 'card-new.ps1 creates CARD-001' { (Get-ChildItem backlog/tasks -Filter 'card-001*').Count | Should -Be 1 }
     }

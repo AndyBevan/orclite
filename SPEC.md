@@ -6,7 +6,7 @@ The most lightweight orchestration possible: a few light scripts. An orchestrato
 card (a Backlog.md task) to a background agent. The launcher creates the card's worktree and branch, sets it up, then
 starts the agent in it. The agent builds the card and reports back; in `FULL_AUTO_LOCAL` mode it also checks and reviews it and merges it.
 The kit is the three skills in `skills/` (`backlog`, `card-new`, `slicemaster`), installed into a repo with `npx skills add`; what a repo
-owns and edits is in `.orchestration/`, which `slicemaster/scripts/init.ps1` creates from its templates.
+owns and edits is in `.orchestration/`, which `slicemaster/scripts/setup-repo.ps1` creates from its templates.
 
 ## Principles
 

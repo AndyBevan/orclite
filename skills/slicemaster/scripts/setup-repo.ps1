@@ -1,6 +1,6 @@
 # Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orchestration/
 # from the templates and sets up Backlog.md. Existing files are left alone.
-# Usage: pwsh <skill>/scripts/init.ps1 [-Target <repo>] [-ProjectName name]      (Target defaults to the current repo)
+# Usage: pwsh <skill>/scripts/setup-repo.ps1 [-Target <repo>] [-ProjectName name]      (Target defaults to the current repo)
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 param(
     [string]$Target = (git rev-parse --show-toplevel 2>$null),
