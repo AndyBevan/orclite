@@ -22,11 +22,13 @@ param(
     [string[]]$Dep,
     # Create as a draft (DRAFT-NNN in backlog/drafts/) instead of an active card. Only when the user asks for a draft.
     [switch]$Draft,
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+    [string]$RepoRoot
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandArgumentPassing = 'Standard'
+. (Join-Path $PSScriptRoot 'repo-root.ps1')
+if (-not $RepoRoot) { $RepoRoot = Get-RepoRoot }
 Set-Location $RepoRoot
 
 $cli = 'task', 'create', $Title, '--type', $Type, '-d', $Description

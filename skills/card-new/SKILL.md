@@ -1,6 +1,8 @@
 ---
 name: card-new
 description: Create a new card (work item) in this repo from a title and description. Use when asked to write, add, create or log a card, task or idea, e.g. "add a card for X". Not for finding, updating or finishing an existing card.
+metadata:
+  version: "0.1.0"
 ---
 
 # Create a card

@@ -1,9 +1,11 @@
 # Shared by slice-claude.ps1 and slice-codex.ps1: dot-source it, do not run it.
 
-# This kit lives in the slicemaster skill folder (.claude/skills/ or .agents/skills/; scripts/ and kickoff/). What the repo owns and edits is in
-# .orchestration/ at the repo root: orchestration-config.json, post-worktree-create.ps1, pre-push-check.ps1 and
-# KICKOFF_CUSTOM.md.
-$OrchestrationDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path '.orchestration'
+. (Join-Path $PSScriptRoot 'repo-root.ps1')
+
+# This kit lives in the slicemaster skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
+# and edits is in .orchestration/ at the repo root (see Get-RepoRoot): orchestration-config.json,
+# post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
+function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orchestration' }
 $KickoffDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'kickoff'
 
 function Fail([string]$Message) {
@@ -44,7 +46,7 @@ function Get-CardTitle([string]$TaskFile) {
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
-    $configPath = Join-Path $OrchestrationDir 'orchestration-config.json'
+    $configPath = Join-Path (Get-OrchestrationDir) 'orchestration-config.json'
     if (-not (Test-Path $configPath)) { Fail "config not found: $configPath" }
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     if (-not $config.PSObject.Properties['tasksDir']) { Fail "orchestration-config.json has no 'tasksDir'" }
@@ -264,7 +266,7 @@ function Get-KickoffTemplate {
     if (-not $KickoffModes.Contains([string]$mode)) { Fail "orchestration-config.json 'mode' must be one of $($KickoffModes.Keys -join ', '), not '$mode'" }
     $text = Get-Content (Join-Path $KickoffDir 'KICKOFF.md') -Raw
     foreach ($part in $KickoffModes[$mode]) { $text += Get-Content (Join-Path $KickoffDir "KICKOFF_$part.md") -Raw }
-    $custom = Join-Path $OrchestrationDir 'KICKOFF_CUSTOM.md'
+    $custom = Join-Path (Get-OrchestrationDir) 'KICKOFF_CUSTOM.md'
     if (Test-Path $custom) { $text += Get-Content $custom -Raw }
     $text
 }
@@ -346,11 +348,9 @@ function Assert-SafeToRemove([string]$Branch, [string]$Worktree, $Card) {
     if (-not (Test-CardDone $Card $target)) { Fail "the card is not marked Done on $target" }
 }
 
-# Sets $repo to the repo this script is in. `clean` uses it because it works on every card, not one.
+# Sets $repo to the repo being worked on. `clean` uses it because it works on every card, not one.
 function Initialize-Repo {
-    $repoPath = git -C $PSScriptRoot rev-parse --show-toplevel 2>$null
-    if (-not $repoPath) { Fail "$PSScriptRoot is not inside a git repo" }
-    $script:repo = [IO.Path]::GetFullPath($repoPath)
+    try { $script:repo = Get-RepoRoot } catch { Fail $_.Exception.Message }
 }
 
 # Every task, for `clean`. Session, worktree and branch are named after the padded id (card-040). Files that are not

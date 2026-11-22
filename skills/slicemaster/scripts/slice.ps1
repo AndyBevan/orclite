@@ -30,7 +30,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$configPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path '.orchestration/orchestration-config.json'
+. (Join-Path $PSScriptRoot 'repo-root.ps1')
+try { $configPath = Join-Path (Get-RepoRoot) '.orchestration/orchestration-config.json' }
+catch { Write-Host "FAIL: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 if (-not (Test-Path $configPath)) { Write-Host "FAIL: config not found: $configPath" -ForegroundColor Red; exit 1 }
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
 $agent = if ($config.PSObject.Properties['agent']) { $config.agent } else { 'claude' }
