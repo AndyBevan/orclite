@@ -1,0 +1,1 @@
+pre-start = "pwsh -NoProfile -File ./.orchestration/post-worktree-create.ps1"

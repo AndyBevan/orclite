@@ -1,0 +1,12 @@
+{
+  "tasksDir": "backlog/tasks",
+  "mainBranch": "main",
+  "conventionsFile": "AGENTS.md",
+  "agent": "claude",
+  "mode": "MINIMAL",
+  "worktree": {
+    "backend": "git-wt-ps1",
+    "branchPrefix": "worktree-",
+    "baseDir": "../{repo}.worktrees"
+  }
+}

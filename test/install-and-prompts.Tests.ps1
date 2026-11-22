@@ -1,0 +1,70 @@
+# Install the kit into a scratch repo, then check the prompt the launchers build (start -DryRun) and the pre-push stub.
+# Needs git and the `backlog` CLI on PATH. Run through run-tests.ps1.
+BeforeAll {
+    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
+    $unfilled = '<(task-id|task-file|doc|code-review|report-to|main-branch|conventions-file|setup-steps)[>:]'
+    New-ScratchRepo
+    $installed = Install-Kit
+    New-TestCard
+    Set-ConfigValue 'agent' 'codex'
+    $KitTest.Config = Get-Content .orchestration/orchestration-config.json -Raw
+}
+
+AfterAll { Remove-ScratchRepo }
+
+Describe 'install and prompts' {
+    AfterEach { Reset-Config }
+
+    Describe 'install and card creation' {
+        It 'install.ps1 succeeds' { $installed | Should -BeTrue }
+        It 'creates backlog/config.yml' { Test-Path 'backlog/config.yml' | Should -BeTrue }
+        It 'card-new.ps1 creates CARD-001' { (Get-ChildItem backlog/tasks -Filter 'card-001*').Count | Should -Be 1 }
+    }
+
+    Describe 'start -DryRun' {
+        It 'builds a complete prompt for <agent>' -ForEach @(@{ Agent = 'claude' }, @{ Agent = 'codex' }) {
+            Set-ConfigValue 'agent' $Agent
+            $r = if ($Agent -eq 'claude') { Invoke-SliceClaude 'start', 'CARD-001', '-Orchestrator', 'test-orchestrator', '-DryRun' }
+                 else { Invoke-Slice 'start', 'CARD-001', '-DryRun' }
+            $r.Code | Should -Be 0 -Because $r.Text
+            $r.Text | Should -Match 'Build CARD-001'
+            $r.Text | Should -Not -Match $unfilled
+        }
+
+        It 'appends KICKOFF_CUSTOM.md when the repo has one' {
+            $custom = Join-Path $KitTest.Repo '.orchestration/KICKOFF_CUSTOM.md'
+            [IO.File]::WriteAllText($custom, "`nCUSTOM-MARKER`n")
+            try { $r = Invoke-Slice 'start', 'CARD-001', '-DryRun' }
+            finally { Remove-Item $custom }
+            $r.Text | Should -Match 'CUSTOM-MARKER'
+        }
+
+        It 'mode <Mode> picks the end of the prompt' -ForEach @(
+            @{ Mode = 'MINIMAL'; Expected = 'NEEDS-INPUT' }
+            @{ Mode = 'FULL_AUTO_LOCAL'; Expected = 'pre-push-check\.ps1' }
+            @{ Mode = 'NOREPORT'; Expected = 'Send no message' }
+        ) {
+            Set-ConfigValue 'mode' $Mode
+            $r = Invoke-Slice 'start', 'CARD-001', '-DryRun'
+            $r.Code | Should -Be 0
+            $r.Text | Should -Not -Match $unfilled
+            $r.Text | Should -Match $Expected
+            $r.Text | Should -Match 'Build CARD-001'
+        }
+
+        It 'an unknown mode fails and names it' {
+            Set-ConfigValue 'mode' 'NOSUCHMODE'
+            $r = Invoke-Slice 'start', 'CARD-001', '-DryRun'
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'NOSUCHMODE'
+        }
+    }
+
+    Describe 'pre-push-check.ps1' {
+        It 'fails with a stub message until the repo fills it in' {
+            $r = Invoke-Script .orchestration/pre-push-check.ps1
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'is a stub'
+        }
+    }
+}
