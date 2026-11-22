@@ -21,10 +21,10 @@ folder calls `backlog task create`, which does the numbering (`CARD-NNN`), and t
 
    Before running, re-read the draft against the Intent. Cut anything the user did not ask for (a safety check, a
    warning for a rare case) and anything that is how rather than what, or ask the user.
-2. Run from the repo root:
+2. Run from the repo root (`<skill>` is this skill's folder: `.claude/skills/card-new` for Claude, `.agents/skills/card-new` for Codex):
 
    ```powershell
-   pwsh -Command '.claude/skills/card-new/card-new.ps1 -Title "..." -Description $d -Ac "one","two" -Model haiku -Dep CARD-40'
+   pwsh -Command '<skill>/card-new.ps1 -Title "..." -Description $d -Ac "one","two" -Model haiku -Dep CARD-40'
    ```
 
    (`$d` is the description text; see Quoting text below.) Options: `-Type` (optional, passed through as given), `-Model` (label `model-<name>`; the worker runs on it), `-Dep` (cards it waits for),
@@ -59,10 +59,10 @@ d=$(cat <<'EOF'
 Intent: add retry to `scan`; it's "flaky" today.
 EOF
 )
-D="$d" pwsh -Command '.claude/skills/card-new/card-new.ps1 -Title "Add retry to scan runs" -Description $env:D -Ac "one","two"'
+D="$d" pwsh -Command '<skill>/card-new.ps1 -Title "Add retry to scan runs" -Description $env:D -Ac "one","two"'
 ```
 
 The closing `'@` or `EOF` must be at the start of its line. The `backlog` skill has the same rule for notes and summaries.
 
-Closing notes do not exist at creation: the worker writes them as the task's final summary (`.claude/skills/slicemaster/kickoff/KICKOFF.md`).
+Closing notes do not exist at creation: the worker writes them as the task's final summary (`kickoff/KICKOFF.md` in the `slicemaster` skill).
 Change a card afterwards with `backlog task edit` (see the `backlog` skill).

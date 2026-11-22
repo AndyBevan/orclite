@@ -8,7 +8,7 @@
     description layout and the repo's flags. Run it from anywhere; it works on the repo it lives in.
 
 .EXAMPLE
-    pwsh .claude/skills/card-new/card-new.ps1 -Title "Add retry to scan runs" -Description $text `
+    pwsh <skill>/card-new.ps1 -Title "Add retry to scan runs" -Description $text `
         -Ac "A failed scan is retried once" -Model haiku -Dep CARD-040
 #>
 [CmdletBinding()]

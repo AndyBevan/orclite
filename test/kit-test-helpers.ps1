@@ -56,8 +56,12 @@ function Remove-ScratchRepo {
     Remove-Item $KitTest.Root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# What `npx skills add --copy` leaves in a repo (the skill folders under .claude/skills), then the kit's init script.
 function Install-Kit {
-    & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $KitTest.Repo | Out-Null
+    $dest = Join-Path $KitTest.Repo '.claude/skills'
+    New-Item -ItemType Directory $dest -Force | Out-Null
+    Copy-Item (Join-Path $KitRoot 'skills/*') $dest -Recurse
+    & pwsh -NoProfile -File (Join-Path $dest 'slicemaster/scripts/init.ps1') -Target $KitTest.Repo | Out-Null
     $LASTEXITCODE -eq 0
 }
 
@@ -71,7 +75,7 @@ function New-TestCard {
 # Saves the config so a test that changes it can put it back with Reset-Config.
 function New-KitRepo {
     New-ScratchRepo
-    if (-not (Install-Kit)) { throw 'install.ps1 failed' }
+    if (-not (Install-Kit)) { throw 'init.ps1 failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
     $KitTest.Config = Get-Content .orchestration/orchestration-config.json -Raw

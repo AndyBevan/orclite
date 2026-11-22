@@ -12,7 +12,25 @@ Cards in, finished branches out: start a card and a background agent (Claude or 
 
 ## Install
 
-TODO
+In your git repo:
+
+1. Install the skills with [`npx skills`](https://github.com/vercel-labs/skills) (drop an `-a` if you only use one agent; `--copy` makes real folders instead of symlinks):
+
+   ```
+   npx skills add AndyBevan/orchestrator-lite -a claude-code -a codex --copy -y
+   ```
+
+   This puts `backlog`, `card-new` and `slicemaster` in `.claude/skills/` and `.agents/skills/`, and writes `skills-lock.json`.
+2. Set the repo up (use `.agents/skills/` instead if you only use Codex):
+
+   ```
+   pwsh .claude/skills/slicemaster/scripts/init.ps1
+   ```
+
+   This creates `.orchestration/` (config, a worktree setup hook, a pre-push check) and sets up Backlog.md with `card` ids.
+3. Edit `.orchestration/orchestration-config.json` and `post-worktree-create.ps1` for your repo (see Configuration), then commit.
+
+TODO: updating and removing the skills, and installing from a private repo.
 
 ## Quick start
 

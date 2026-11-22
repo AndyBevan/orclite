@@ -1,6 +1,6 @@
 # Shared by slice-claude.ps1 and slice-codex.ps1: dot-source it, do not run it.
 
-# This kit lives in .claude/skills/slicemaster/ (scripts/ and kickoff/). What the repo owns and edits is in
+# This kit lives in the slicemaster skill folder (.claude/skills/ or .agents/skills/; scripts/ and kickoff/). What the repo owns and edits is in
 # .orchestration/ at the repo root: orchestration-config.json, post-worktree-create.ps1, pre-push-check.ps1 and
 # KICKOFF_CUSTOM.md.
 $OrchestrationDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path '.orchestration'

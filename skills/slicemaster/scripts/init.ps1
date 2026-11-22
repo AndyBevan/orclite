@@ -1,23 +1,26 @@
-# Installs the orchestration kit into a repo and sets up Backlog.md. Existing files are left alone.
-# Usage: pwsh install.ps1 <path-to-repo> [-ProjectName name]
+# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orchestration/
+# from the templates and sets up Backlog.md. Existing files are left alone.
+# Usage: pwsh <skill>/scripts/init.ps1 [-Target <repo>] [-ProjectName name]      (Target defaults to the current repo)
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 param(
-    [Parameter(Mandatory)][string]$Target,
-    [string]$ProjectName = (Split-Path (Resolve-Path $Target) -Leaf)
+    [string]$Target = (git rev-parse --show-toplevel 2>$null),
+    [string]$ProjectName
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Target) { throw 'Not inside a git repo; pass -Target <repo>' }
 $Target = (Resolve-Path $Target).Path
+if (-not $ProjectName) { $ProjectName = Split-Path $Target -Leaf }
 $PSNativeCommandArgumentPassing = 'Standard'
+$templates = Join-Path $PSScriptRoot '../templates'
+if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
 
-$src = Join-Path $PSScriptRoot 'files'
-Get-ChildItem $src -Recurse -File -Force | ForEach-Object {
-    $rel  = $_.FullName.Substring($src.Length + 1)
-    $dest = Join-Path $Target $rel
-    if (Test-Path $dest) { Write-Host "skip  $rel (exists)"; return }
+foreach ($file in 'orchestration-config.json', 'post-worktree-create.ps1', 'pre-push-check.ps1') {
+    $dest = Join-Path $Target ".orchestration/$file"
+    if (Test-Path $dest) { Write-Host "skip  .orchestration/$file (exists)"; continue }
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
-    Copy-Item $_.FullName $dest
-    Write-Host "added $rel"
+    Copy-Item (Join-Path $templates $file) $dest
+    Write-Host "added .orchestration/$file"
 }
 
 $config = Join-Path $Target 'backlog/config.yml'
@@ -31,7 +34,7 @@ if (Test-Path $config) {
         backlog init $ProjectName --defaults --task-prefix card --zero-padded-ids 3 --integration-mode cli --agent-instructions none --install-claude-agent false --check-branches false --include-remote false --bypass-git-hooks false --auto-open-browser false | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'backlog init failed' }
         # `backlog init` cannot set statuses or types, so the template goes over its config.yml.
-        $text = (Get-Content (Join-Path $PSScriptRoot 'backlog-config.yml') -Raw).Replace('{{PROJECT}}', $ProjectName)
+        $text = (Get-Content (Join-Path $templates 'backlog-config.yml') -Raw).Replace('{{PROJECT}}', $ProjectName)
         [IO.File]::WriteAllText((Resolve-Path $config), $text, [Text.UTF8Encoding]::new($false))
         git reset -q 2>$null   # the backlog CLI stages files it writes
         Write-Host 'added backlog/config.yml'

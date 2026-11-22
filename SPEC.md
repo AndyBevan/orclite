@@ -5,7 +5,8 @@
 The most lightweight orchestration possible: a few light scripts. An orchestrator (a Claude or Codex session) hands a
 card (a Backlog.md task) to a background agent. The launcher creates the card's worktree and branch, sets it up, then
 starts the agent in it. The agent builds the card and reports back; in `FULL_AUTO_LOCAL` mode it also checks and reviews it and merges it.
-The kit is `.claude/skills/slicemaster/`; what a repo owns and edits is in `.orchestration/`.
+The kit is the three skills in `skills/` (`backlog`, `card-new`, `slicemaster`), installed into a repo with `npx skills add`; what a repo
+owns and edits is in `.orchestration/`, which `slicemaster/scripts/init.ps1` creates from its templates.
 
 ## Principles
 

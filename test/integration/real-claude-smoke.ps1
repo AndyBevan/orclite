@@ -80,7 +80,8 @@ try {
     git init -q -b main
     git config user.name smoke; git config user.email smoke@example.invalid; git config commit.gpgsign false
     git commit -q --allow-empty -m init
-    pwsh -NoProfile -File (Join-Path $kit 'install.ps1') $repo | Out-Null
+    Copy-Item (Join-Path $kit 'skills') (Join-Path $repo '.claude/skills') -Recurse   # what `npx skills add --copy` leaves
+    pwsh -NoProfile -File (Join-Path $repo '.claude/skills/slicemaster/scripts/init.ps1') -Target $repo | Out-Null
     pwsh -NoProfile -File .claude/skills/card-new/card-new.ps1 -Title 'Smoke test' -Description 'Intent: prove the worker launches. Create a file smoke.txt containing the word ok and commit it on your branch.' -Ac 'smoke.txt exists with ok' | Out-Null
     git add -A; git commit -q -m kit 2>$null
     Check 'kit installed and card created' ($LASTEXITCODE -eq 0)
