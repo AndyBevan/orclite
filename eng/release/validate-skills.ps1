@@ -16,71 +16,94 @@ param(
     [string]$Tag
 )
 
+. (Join-Path $PSScriptRoot 'frontmatter.ps1')
+
 $problems = [System.Collections.Generic.List[string]]::new()
 function Add-Problem([string]$Skill, [string]$Text) { $problems.Add("${Skill}: $Text") }
 
-# Unquote a frontmatter value.
-function ConvertFrom-Scalar([string]$Value) {
-    $v = $Value.Trim()
-    if ($v -match '^"(.*)"$' -or $v -match "^'(.*)'$") { $v = $Matches[1] }
-    $v.Trim()
+$KebabCase = '^[a-z0-9]+(-[a-z0-9]+)*$'
+$SemVer = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
+$ReleaseTag = '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
+$MaxNameLength = 64
+
+# --- Checks on one skill. Each reports problems with Add-Problem and does nothing else. ---
+
+function Test-SkillName([string]$Skill, [hashtable]$Frontmatter) {
+    $name = $Frontmatter['name']
+    if (-not $name) { Add-Problem $Skill 'name is missing or empty'; return }
+    if ($name -cnotmatch $KebabCase) { Add-Problem $Skill "name '$name' is not kebab-case" }
+    if ($name.Length -gt $MaxNameLength) { Add-Problem $Skill "name is $($name.Length) characters (max $MaxNameLength)" }
+    if ($name -cne $Skill) { Add-Problem $Skill "name '$name' does not match the folder name" }
 }
 
-$semver = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
-$versions = @{}
+function Test-SkillDescription([string]$Skill, [hashtable]$Frontmatter) {
+    if (-not $Frontmatter['description']) { Add-Problem $Skill 'description is missing or empty' }
+}
+
+# Returns the version when it is valid, otherwise $null (after reporting why).
+function Test-SkillVersion([string]$Skill, [hashtable]$Frontmatter) {
+    $version = $Frontmatter['metadata.version']
+    if (-not $version) { Add-Problem $Skill 'metadata.version is missing'; return $null }
+    if ($version -notmatch $SemVer) { Add-Problem $Skill "metadata.version '$version' is not X.Y.Z"; return $null }
+    $version
+}
+
+# Runs every check on one skill folder. Returns the skill's valid version, or $null.
+function Test-Skill([System.IO.DirectoryInfo]$Dir) {
+    $skill = $Dir.Name
+    $file = Join-Path $Dir.FullName 'SKILL.md'
+    if (-not (Test-Path $file)) { Add-Problem $skill 'SKILL.md is missing'; return $null }
+
+    try { $frontmatter = Get-Frontmatter $file }
+    catch { Add-Problem $skill "SKILL.md frontmatter: $($_.Exception.Message)"; return $null }
+    if ($null -eq $frontmatter) { Add-Problem $skill 'SKILL.md has no frontmatter (--- ... ---)'; return $null }
+
+    Test-SkillName $skill $frontmatter
+    Test-SkillDescription $skill $frontmatter
+    Test-SkillVersion $skill $frontmatter
+}
+
+# --- Checks across skills and against the release tag. ---
+
+# $Versions maps skill name to version. Reports when the skills do not all share one. Returns the distinct versions.
+function Test-VersionsAgree([hashtable]$Versions) {
+    $distinct = @($Versions.Values | Select-Object -Unique)
+    if ($distinct.Count -gt 1) {
+        $list = ($Versions.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
+        $problems.Add("skills: versions differ ($list)")
+    }
+    $distinct
+}
+
+function Test-ReleaseTag([string]$ReleaseTagName, [string[]]$SkillVersions) {
+    if ($ReleaseTagName -cnotmatch $ReleaseTag) { $problems.Add("tag: '$ReleaseTagName' is not of the form vX.Y.Z"); return }
+    if ($SkillVersions.Count -eq 1 -and $ReleaseTagName -cne "v$($SkillVersions[0])") {
+        $problems.Add("tag: '$ReleaseTagName' does not match the skills' version $($SkillVersions[0])")
+    }
+}
+
+function Write-ResultAndExit([int]$SkillCount, [string[]]$SkillVersions) {
+    if ($problems) {
+        $problems | ForEach-Object { Write-Host "FAIL $_" }
+        Write-Host "validate-skills: FAILED ($($problems.Count) problem(s))"
+        exit 1
+    }
+    $tagNote = if ($Tag) { ", tag $Tag" }
+    Write-Host "validate-skills: OK ($SkillCount skills, version $($SkillVersions[0])$tagNote)"
+    exit 0
+}
+
+# --- Run. ---
+
 $skillDirs = @(Get-ChildItem (Join-Path $Root 'skills') -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
 if (-not $skillDirs) { $problems.Add("skills: no skill folders found under $Root") }
 
+$versions = @{}
 foreach ($dir in $skillDirs) {
-    $skill = $dir.Name
-    $file = Join-Path $dir.FullName 'SKILL.md'
-    if (-not (Test-Path $file)) { Add-Problem $skill 'SKILL.md is missing'; continue }
-
-    # Frontmatter: the lines between the first two --- lines.
-    $lines = @(Get-Content $file)
-    $end = if ($lines.Count -gt 1 -and $lines[0].TrimEnd() -eq '---') { 1..($lines.Count - 1) | Where-Object { $lines[$_].TrimEnd() -eq '---' } | Select-Object -First 1 }
-    if (-not $end) { Add-Problem $skill 'SKILL.md has no frontmatter (--- ... ---)'; continue }
-
-    # Top-level `key: value` lines, plus `version` under `metadata:`.
-    $fm = @{}; $inMeta = $false
-    foreach ($line in @(if ($end -gt 1) { $lines[1..($end - 1)] })) {
-        if ($line -match '^(\w[\w-]*):\s*(.*)$') {
-            $inMeta = $Matches[1] -eq 'metadata'
-            $fm[$Matches[1]] = ConvertFrom-Scalar $Matches[2]
-        }
-        elseif ($inMeta -and $line -match '^\s+version:\s*(.*)$') { $fm['metadata.version'] = ConvertFrom-Scalar $Matches[1] }
-    }
-
-    $name = $fm['name']
-    if (-not $name) { Add-Problem $skill 'name is missing or empty' }
-    else {
-        if ($name -cnotmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { Add-Problem $skill "name '$name' is not kebab-case" }
-        if ($name.Length -gt 64) { Add-Problem $skill "name is $($name.Length) characters (max 64)" }
-        if ($name -cne $skill) { Add-Problem $skill "name '$name' does not match the folder name" }
-    }
-    if (-not $fm['description']) { Add-Problem $skill 'description is missing or empty' }
-
-    $version = $fm['metadata.version']
-    if (-not $version) { Add-Problem $skill 'metadata.version is missing' }
-    elseif ($version -notmatch $semver) { Add-Problem $skill "metadata.version '$version' is not X.Y.Z" }
-    else { $versions[$skill] = $version }
+    $version = Test-Skill $dir
+    if ($version) { $versions[$dir.Name] = $version }
 }
 
-$distinct = @($versions.Values | Select-Object -Unique)
-if ($distinct.Count -gt 1) {
-    $list = ($versions.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
-    $problems.Add("skills: versions differ ($list)")
-}
-
-if ($Tag) {
-    if ($Tag -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { $problems.Add("tag: '$Tag' is not of the form vX.Y.Z") }
-    elseif ($distinct.Count -eq 1 -and $Tag -cne "v$($distinct[0])") { $problems.Add("tag: '$Tag' does not match the skills' version $($distinct[0])") }
-}
-
-if ($problems) {
-    $problems | ForEach-Object { Write-Host "FAIL $_" }
-    Write-Host "validate-skills: FAILED ($($problems.Count) problem(s))"
-    exit 1
-}
-Write-Host "validate-skills: OK ($($skillDirs.Count) skills, version $($distinct[0])$(if ($Tag) { ", tag $Tag" }))"
-exit 0
+$distinctVersions = Test-VersionsAgree $versions
+if ($Tag) { Test-ReleaseTag $Tag $distinctVersions }
+Write-ResultAndExit $skillDirs.Count $distinctVersions

@@ -56,6 +56,23 @@ Describe 'validate-skills' {
         (Invoke-Validate $root).Text | Should -Match 'alpha: SKILL.md has no frontmatter'
     }
 
+    It 'rejects a block scalar description: <marker>' -ForEach @(
+        @{ marker = '>' }, @{ marker = '|' }, @{ marker = '>-' }, @{ marker = '|+' }
+    ) {
+        New-Skill $root 'alpha' "name: alpha`ndescription: $marker`n  Does a thing.`nmetadata:`n  version: `"1.2.3`""
+        $r = Invoke-Validate $root
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match "alpha: SKILL.md frontmatter: 'description' uses a block scalar"
+    }
+
+    It 'reports an empty frontmatter as missing fields, not as content' {
+        Set-Content (Join-Path $root 'skills/alpha/SKILL.md') "---`n---`n`n# Body"
+        $r = Invoke-Validate $root
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match 'alpha: name is missing or empty'
+        $r.Text | Should -Match 'alpha: description is missing or empty'
+    }
+
     It 'reports a missing name' {
         New-Skill $root 'alpha' "description: d`nmetadata:`n  version: `"1.2.3`""
         $r = Invoke-Validate $root
