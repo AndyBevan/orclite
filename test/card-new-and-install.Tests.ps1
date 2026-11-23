@@ -1,4 +1,4 @@
-# card-new (its options and quoting) and the installer (re-running, project name, bad arguments), for either flavour of the
+# card-new (its options and quoting) and setup-repo (re-running, project name, bad arguments), for either flavour of the
 # scripts. Needs git and the `backlog` CLI on PATH. Run through run-tests.ps1.
 BeforeAll {
     . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
@@ -10,14 +10,19 @@ BeforeAll {
         $f = Get-ChildItem backlog -Recurse -Filter '*.md' | Where-Object { (Get-Content $_.FullName -Raw) -match [regex]::Escape($Title) } | Select-Object -First 1
         if ($f) { Get-Content $f.FullName -Raw }
     }
-    # Runs the installer into a new folder and returns the folder and what it printed.
-    function Install-Into([string[]]$InstallArgs) {
+    # Runs setup-repo (from the kit's skills/, or from $Skills) on a folder. Returns its exit code and what it printed.
+    function Invoke-SetupRepo([string]$Target, [string[]]$SetupArgs = @(), [string]$Skills = (Join-Path $KitRoot 'skills')) {
+        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $Skills 'slicemaster/scripts/setup-repo.sh') --target $Target @SetupArgs 2>&1 | Out-String }
+               else { & pwsh -NoProfile -File (Join-Path $Skills 'slicemaster/scripts/setup-repo.ps1') -Target $Target @SetupArgs 2>&1 | Out-String }
+        [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
+    }
+    # Runs setup-repo on a new git repo and returns the folder, the exit code and what it printed.
+    function Install-Into([string[]]$SetupArgs) {
         $dir = Join-Path $KitTest.Root "install-$([guid]::NewGuid().ToString('N').Substring(0, 6))"
         New-Item -ItemType Directory $dir | Out-Null
         git -C $dir init -q -b main
-        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') $dir @InstallArgs 2>&1 | Out-String }
-               else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $dir @InstallArgs 2>&1 | Out-String }
-        [pscustomobject]@{ Dir = $dir; Code = $LASTEXITCODE; Text = $out }
+        $r = Invoke-SetupRepo $dir $SetupArgs
+        [pscustomobject]@{ Dir = $dir; Code = $r.Code; Text = $r.Text }
     }
 }
 
@@ -85,12 +90,11 @@ Describe "card-new [$env:KIT_FLAVOR]" {
     }
 }
 
-Describe "install [$env:KIT_FLAVOR]" {
+Describe "setup-repo [$env:KIT_FLAVOR]" {
     It 'a second run changes nothing and says so' {
         $first = Install-Into @()
         $first.Code | Should -Be 0 -Because $first.Text
-        if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') $first.Dir 2>&1 | Out-String | Set-Variable second }
-        else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $first.Dir 2>&1 | Out-String | Set-Variable second }
+        $second = (Invoke-SetupRepo $first.Dir).Text
         $second | Should -Not -Match 'added'
         $second | Should -Match 'skip'
     }
@@ -106,27 +110,26 @@ Describe "install [$env:KIT_FLAVOR]" {
     }
 
     It 'rejects a folder that does not exist' {
-        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') (Join-Path $KitTest.Root 'nothing-here') 2>&1 | Out-String }
-               else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') (Join-Path $KitTest.Root 'nothing-here') 2>&1 | Out-String }
-        $LASTEXITCODE | Should -Not -Be 0
+        (Invoke-SetupRepo (Join-Path $KitTest.Root 'nothing-here')).Code | Should -Not -Be 0
     }
 
-    It 'installs the other flavour on request' {
+    It 'puts the hooks of the other flavour in .orchestrator on request' {
         $other = if ($KitFlavor -eq 'sh') { 'ps1' } else { 'sh' }
         $r = Install-Into @($(if ($KitFlavor -eq 'sh') { '--flavor' } else { '-Flavor' }), $other)
         $r.Code | Should -Be 0 -Because $r.Text
-        Test-Path (Join-Path $r.Dir ".claude/skills/card-new/card-new.$other") | Should -BeTrue
-        Test-Path (Join-Path $r.Dir ".claude/skills/card-new/card-new.$KitFlavor") | Should -BeFalse
+        Test-Path (Join-Path $r.Dir ".orchestrator/post-worktree-create.$other") | Should -BeTrue
+        Test-Path (Join-Path $r.Dir ".orchestrator/post-worktree-create.$KitFlavor") | Should -BeFalse
     }
 
-    It 'fails when backlog/config.yml is missing from the kit' -Skip:($KitFlavor -ne 'sh') {
-        $copy = Join-Path $KitTest.Root 'kit-copy'
-        Copy-Item $KitRoot $copy -Recurse
-        Remove-Item (Join-Path $copy 'backlog-config.yml')
+    It 'fails when backlog-config.yml is missing from the templates' -Skip:($KitFlavor -ne 'sh') {
+        $copy = Join-Path $KitTest.Root 'skills-copy'
+        Copy-Item (Join-Path $KitRoot 'skills') $copy -Recurse
+        Remove-Item (Join-Path $copy 'slicemaster/templates/backlog-config.yml')
         $dir = Join-Path $KitTest.Root 'install-nocfg'
         New-Item -ItemType Directory $dir | Out-Null
-        $out = & bash (Join-Path $copy 'install.sh') $dir 2>&1 | Out-String
-        $LASTEXITCODE | Should -Not -Be 0
-        $out | Should -Match 'backlog-config\.yml'
+        git -C $dir init -q -b main
+        $r = Invoke-SetupRepo $dir @() $copy
+        $r.Code | Should -Not -Be 0
+        $r.Text | Should -Match 'backlog-config\.yml'
     }
 }

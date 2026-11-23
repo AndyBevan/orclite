@@ -64,7 +64,7 @@ function Invoke-InWsl {
 set -e
 dest=~/orchestrator-lite-test
 rm -rf "$dest" && mkdir -p "$dest"
-cd "$SRC" && cp -r files test install.ps1 install.sh backlog-config.yml "$dest"/
+cd "$SRC" && cp -r skills eng test "$dest"/
 cd "$dest"
 find . -type f \( -name '*.sh' -o -name '*.md' -o -name '*.json' -o -name '*.yml' -o -name '*.toml' -o -name claude -o -name codex \) -exec sed -i 's/\r$//' {} +
 find . -type f \( -name '*.sh' -o -path './test/fixtures/fakebin-sh/*' \) -exec chmod +x {} +

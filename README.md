@@ -1,5 +1,7 @@
 # orchestrator-lite
 
+**[Install](INSTALL.md)**
+
 A very light-weight approach to managing agents from cards to increase your velocity. 
 
 Sometimes you want an enterprise grade software factory, integrated with SaaS ticketing systems and cloud infrastructure. Other times you just want some simple light scripts that let you split up work and spin up agents really easily, quickly and cheaply. When you want the latter, you want orchestrator-lite. (If you want a bunch of musicians on a diet, you're in the wrong place.)
@@ -10,15 +12,12 @@ Cards in, finished branches out: start a card and a background agent (Claude or 
 
 `git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI, plus one of:
 
-- **PowerShell flavour:** `pwsh` 7.3 or later (Windows, Linux, macOS). `install.ps1`.
-- **sh flavour:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL). `install.sh`.
+- **PowerShell flavour:** `pwsh` 7.3 or later (Windows, Linux, macOS).
+- **sh flavour:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
 
-A repo gets one flavour, chosen at install (`install.ps1 -Flavor ps1|sh`, `install.sh --flavor sh|ps1`); the two behave the same
-and are tested by the same suite.
-
-## Install
-
-TODO
+The skills carry both flavours of every script, and the two behave the same and are tested by the same suite. Setup
+(`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavour of the repo's own hook scripts in
+`.orchestrator/` it creates.
 
 ## Quick start
 
@@ -30,7 +29,7 @@ Cards are [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks. "start CARD-
 
 ## Configuration
 
-Your repo's settings live in `.orchestration/orchestration-config.json`:
+Your repo's settings live in `.orchestrator/config.json`:
 
 | Key | Meaning |
 |---|---|

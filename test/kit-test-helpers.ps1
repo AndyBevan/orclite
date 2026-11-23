@@ -88,9 +88,14 @@ function Remove-ScratchRepo {
     Remove-Item $KitTest.Root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# What `npx skills add --copy` leaves in a repo (the skill folders under .claude/skills), then the kit's init script.
 function Install-Kit {
-    if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') $KitTest.Repo --flavor sh | Out-Null }
-    else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $KitTest.Repo | Out-Null }
+    $dest = Join-Path $KitTest.Repo '.claude/skills'
+    New-Item -ItemType Directory $dest -Force | Out-Null
+    Copy-Item (Join-Path $KitRoot 'skills/*') $dest -Recurse
+    $setup = Join-Path $dest 'slicemaster/scripts/setup-repo'
+    if ($KitFlavor -eq 'sh') { & bash "$setup.sh" --target $KitTest.Repo --flavor sh | Out-Null }
+    else { & pwsh -NoProfile -File "$setup.ps1" -Target $KitTest.Repo | Out-Null }
     $LASTEXITCODE -eq 0
 }
 
@@ -105,29 +110,29 @@ function New-TestCard {
 # Saves the config so a test that changes it can put it back with Reset-Config.
 function New-KitRepo {
     New-ScratchRepo
-    if (-not (Install-Kit)) { throw 'install.ps1 failed' }
+    if (-not (Install-Kit)) { throw 'setup-repo failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orchestration/orchestration-config.json -Raw
+    $KitTest.Config = Get-Content .orchestrator/config.json -Raw
 }
 
-function Reset-Config { Set-Content .orchestration/orchestration-config.json $KitTest.Config -NoNewline }
+function Reset-Config { Set-Content .orchestrator/config.json $KitTest.Config -NoNewline }
 
 function Set-ConfigValue([string]$Name, [object]$Value) {
-    $json = Get-Content .orchestration/orchestration-config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
     $json | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestration/orchestration-config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
 }
 
 function Set-WorktreeValue([string]$Name, [string]$Value) {
-    $json = Get-Content .orchestration/orchestration-config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
     $json.worktree | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestration/orchestration-config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
 }
 
 # The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
 # (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
-function Get-HookPath { Join-Path $KitTest.Repo ".orchestration/post-worktree-create.$KitFlavor" }
+function Get-HookPath { Join-Path $KitTest.Repo ".orchestrator/post-worktree-create.$KitFlavor" }
 
 function Set-Hook([string]$Body) {
     [IO.File]::WriteAllText((Get-HookPath), $(if ($KitFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))
@@ -136,7 +141,7 @@ function Set-Hook([string]$Body) {
 function Remove-Hook { Remove-Item (Get-HookPath) -ErrorAction SilentlyContinue }
 
 # Use Worktrunk (git-wt) to make worktrees: the fixture config files go in .config, the hook is committed (the worktree
-# is a checkout of main, so it only sees committed files), and orchestration-config.json says so.
+# is a checkout of main, so it only sees committed files), and config.json says so.
 function Use-Worktrunk([string]$HookBody) {
     New-Item -ItemType Directory .config -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot $(if ($KitFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config
