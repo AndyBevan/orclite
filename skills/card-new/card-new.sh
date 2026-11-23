@@ -14,11 +14,12 @@
 #   card-new.sh --title "Add retry to scan runs" --description "$text" --ac "A failed scan is retried once" --model haiku --dep CARD-040
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$dir/repo-root.sh"
 die() { echo "card-new.sh: $*" >&2; exit 1; }
 
 # Sets title, type, description, have_description, model, draft, repo_root, acs and deps from the arguments.
 parse_args() {
-    title='' type=card description='' have_description=0 model='' draft=0 repo_root="$(cd "$dir/../../.." && pwd)"
+    title='' type=card description='' have_description=0 model='' draft=0 repo_root=
     acs=() deps=()
     while [ $# -gt 0 ]; do
         case $1 in
@@ -61,6 +62,7 @@ build_cli() {
 
 parse_args "$@"
 if [ $have_description -eq 0 ]; then use_template; fi
+[ -n "$repo_root" ] || repo_root=$(get_repo_root) || exit 1
 cd "$repo_root" || die "cannot go to $repo_root"
 build_cli
 exec backlog "${cli[@]}"

@@ -14,7 +14,8 @@
 shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} replacement would otherwise be special
 
 SLICE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ORCHESTRATION_DIR="$(cd "$SLICE_SCRIPTS_DIR/../../../.." && pwd)/.orchestration"
+. "$SLICE_SCRIPTS_DIR/repo-root.sh"
+ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orchestration"
 KICKOFF_DIR="$(dirname "$SLICE_SCRIPTS_DIR")/kickoff"
 CONFIG_FILE="$ORCHESTRATION_DIR/orchestration-config.json"
 
@@ -442,10 +443,9 @@ assert_safe_to_remove() {
     card_done "$file" "$target" || fail "the card is not marked Done on $target"
 }
 
-# Sets REPO to the repo this script is in. `clean` uses it because it works on every card, not one.
+# Sets REPO to the repo being worked on. `clean` uses it because it works on every card, not one.
 init_repo() {
-    REPO=$(git -C "$SLICE_SCRIPTS_DIR" rev-parse --show-toplevel 2>/dev/null)
-    [ -n "$REPO" ] || fail "$SLICE_SCRIPTS_DIR is not inside a git repo"
+    REPO=$(get_repo_root) || fail "cannot find the repo root"
 }
 
 # The task files in the task folder, one path per line. Files that are not named "card-<N> - <title>.md" are ignored.

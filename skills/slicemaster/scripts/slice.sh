@@ -12,7 +12,8 @@
 #   slice.sh logs card-040
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-config="$(cd "$dir/../../../.." && pwd)/.orchestration/orchestration-config.json"
+. "$dir/repo-root.sh"
+config="$(get_repo_root || exit 1)/.orchestration/orchestration-config.json"
 
 die() { echo "FAIL: $*" >&2; exit 1; }
 

@@ -21,6 +21,7 @@
 #   git-wt.sh remove --path ../repo-card-001
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$dir/repo-root.sh"
 
 die() { echo "git-wt.sh: $*" >&2; exit 1; }
 
@@ -73,7 +74,7 @@ add_worktree() {
     local worktree_path hook
     worktree_path=$(normalize_path "$path" "$repo_dir")
     git -C "$repo_dir" worktree add -q -b "$branch" "$worktree_path" "$base" >/dev/null || die "git worktree add failed"
-    hook="$(cd "$dir/../../../.." && pwd)/.orchestration/post-worktree-create.sh"
+    hook="$(get_repo_root)/.orchestration/post-worktree-create.sh"
     if [ -f "$hook" ]; then
         # The hook runs in the new worktree and takes no arguments. Its output goes to stderr, so it never mixes with what
         # this script prints.
