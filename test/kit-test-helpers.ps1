@@ -1,20 +1,52 @@
 # Shared by the *.Tests.ps1 files: dot-source it in BeforeAll. Each test file installs the kit into its own scratch
-# git repo (under the temp folder, deleted in AfterAll) and runs the launcher scripts there against the fake claude.cmd
-# and codex.cmd in test/fixtures/fakebin, so worktrees, hooks and cleanup are real but no agent runs.
+# git repo (under the temp folder, deleted in AfterAll) and runs the launcher scripts there against the fake claude and
+# codex in test/fixtures (fakebin: .cmd files for Windows; fakebin-sh: shell scripts for Linux), so worktrees, hooks and
+# cleanup are real but no agent runs.
 # State is in $global:KitTest (Pester runs each test file in its own scope, so a plain variable would not be shared).
+#
+# One set of tests runs against either flavour of the kit's scripts: $env:KIT_FLAVOR is 'ps1' (the default) or 'sh'. The
+# tests are written for the ps1 flavour (script names ending .ps1, arguments like -DryRun); for sh, Invoke-Script maps those
+# to the .sh script and --dry-run. The sh flavour needs bash, jq and a Linux (or macOS) host: run-tests.ps1 runs it in WSL
+# from Windows. $global:KitFlavor is a namespaced global on purpose: a test file must not clobber a script's own variables.
 
 $global:KitRoot = Split-Path $PSScriptRoot -Parent
 $global:SliceScripts = '.claude/skills/slicemaster/scripts'
+$global:KitFlavor = if ($env:KIT_FLAVOR) { $env:KIT_FLAVOR } else { 'ps1' }
+$global:ApplyFlag = if ($KitFlavor -eq 'sh') { '--apply' } else { '-Apply' }
 
 # A hook for the tests: records what it was given, in the worktree.
-$global:RecordingHook = @'
+$global:RecordingHook = if ($KitFlavor -eq 'sh') {
+    @'
+worktree=$(pwd)
+main=$(git worktree list --porcelain | head -n 1 | sed 's/^worktree //')
+echo "$worktree|$main" > "$worktree/hook-ran.txt"
+'@
+} else {
+    @'
 $worktree = (Get-Location).Path
 $main = (git worktree list --porcelain | Select-Object -First 1) -replace '^worktree ', ''
 "$worktree|$main" | Set-Content (Join-Path $worktree 'hook-ran.txt')
 '@
+}
+
+# The tests name scripts and arguments the PowerShell way; for the sh flavour: x.ps1 -> x.sh, git-wt-ps1-compat.ps1 ->
+# git-wt-sh-compat.sh, -DryRun -> --dry-run (but not a one-letter option such as -C).
+function ConvertTo-FlavorScript([string]$Script) {
+    if ($KitFlavor -ne 'sh') { return $Script }
+    $Script -replace '-ps1-compat\.ps1$', '-sh-compat.sh' -replace '\.ps1$', '.sh'
+}
+
+function ConvertTo-FlavorArg([string]$Arg) {
+    if ($KitFlavor -ne 'sh' -or $Arg -notmatch '^-([A-Z][A-Za-z]+)$') { return $Arg }
+    '--' + ([regex]::Replace($Matches[1], '(?<!^)([A-Z])', '-$1')).ToLower()
+}
 
 function Invoke-Script([string]$Script, [string[]]$ScriptArgs = @()) {
-    $out = & pwsh -NoProfile -File $Script @ScriptArgs 2>&1 | Out-String
+    $out = if ($KitFlavor -eq 'sh') {
+        $converted = @($ScriptArgs | ForEach-Object { ConvertTo-FlavorArg $_ })
+        & bash (ConvertTo-FlavorScript $Script) @converted 2>&1 | Out-String
+    }
+    else { & pwsh -NoProfile -File $Script @ScriptArgs 2>&1 | Out-String }
     [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
 }
 
@@ -33,7 +65,7 @@ function New-ScratchRepo {
     $global:KitTest = @{
         Root         = $root
         Repo         = Join-Path $root 'repo'
-        FakeBin      = Join-Path $PSScriptRoot 'fixtures/fakebin'
+        FakeBin      = Join-Path $PSScriptRoot $(if ($IsWindows) { 'fixtures/fakebin' } else { 'fixtures/fakebin-sh' })
         OriginalPath = $env:PATH
         StartDir     = (Get-Location).Path
     }
@@ -61,12 +93,15 @@ function Install-Kit {
     $dest = Join-Path $KitTest.Repo '.claude/skills'
     New-Item -ItemType Directory $dest -Force | Out-Null
     Copy-Item (Join-Path $KitRoot 'skills/*') $dest -Recurse
-    & pwsh -NoProfile -File (Join-Path $dest 'slicemaster/scripts/setup-repo.ps1') -Target $KitTest.Repo | Out-Null
+    $setup = Join-Path $dest 'slicemaster/scripts/setup-repo'
+    if ($KitFlavor -eq 'sh') { & bash "$setup.sh" --target $KitTest.Repo --flavor sh | Out-Null }
+    else { & pwsh -NoProfile -File "$setup.ps1" -Target $KitTest.Repo | Out-Null }
     $LASTEXITCODE -eq 0
 }
 
 function New-TestCard {
-    & pwsh -NoProfile -File .claude/skills/card-new/card-new.ps1 -Title 'Test card' -Description 'Intent: test.' -Ac 'one' | Out-Null
+    if ($KitFlavor -eq 'sh') { & bash .claude/skills/card-new/card-new.sh --title 'Test card' --description 'Intent: test.' --ac 'one' | Out-Null }
+    else { & pwsh -NoProfile -File .claude/skills/card-new/card-new.ps1 -Title 'Test card' -Description 'Intent: test.' -Ac 'one' | Out-Null }
     git add -A
     git commit -q -m kit
 }
@@ -75,7 +110,7 @@ function New-TestCard {
 # Saves the config so a test that changes it can put it back with Reset-Config.
 function New-KitRepo {
     New-ScratchRepo
-    if (-not (Install-Kit)) { throw 'setup-repo.ps1 failed' }
+    if (-not (Install-Kit)) { throw 'setup-repo failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
     $KitTest.Config = Get-Content .orchestration/orchestration-config.json -Raw
@@ -95,16 +130,21 @@ function Set-WorktreeValue([string]$Name, [string]$Value) {
     $json | ConvertTo-Json -Depth 5 | Set-Content .orchestration/orchestration-config.json
 }
 
-# The hook is not committed: the default backend runs it from the main checkout. (Use-Worktrunk commits it.)
+# The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
+# (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
+function Get-HookPath { Join-Path $KitTest.Repo ".orchestration/post-worktree-create.$KitFlavor" }
+
 function Set-Hook([string]$Body) {
-    [IO.File]::WriteAllText((Join-Path $KitTest.Repo '.orchestration/post-worktree-create.ps1'), $Body)
+    [IO.File]::WriteAllText((Get-HookPath), $(if ($KitFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))
 }
+
+function Remove-Hook { Remove-Item (Get-HookPath) -ErrorAction SilentlyContinue }
 
 # Use Worktrunk (git-wt) to make worktrees: the fixture config files go in .config, the hook is committed (the worktree
 # is a checkout of main, so it only sees committed files), and orchestration-config.json says so.
 function Use-Worktrunk([string]$HookBody) {
     New-Item -ItemType Directory .config -Force | Out-Null
-    Copy-Item (Join-Path $PSScriptRoot 'fixtures/worktrunk/*') .config
+    Copy-Item (Join-Path $PSScriptRoot $(if ($KitFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config
     Set-Hook $HookBody
     Set-WorktreeValue 'backend' 'git-wt'
     git add -A
@@ -130,7 +170,7 @@ function Reset-Workers {
 
 # The switches of the fake claude (see test/fixtures/fakebin/claude.cmd).
 function Clear-FakeEnv {
-    foreach ($name in 'FAKE_SESSION', 'FAKE_STATE', 'FAKE_AGENTS_OUT', 'FAKE_CLAUDE_LOG', 'FAKE_CLAUDE_FAIL', 'FAKE_CLAUDE_FAIL_ONLY') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    foreach ($name in 'FAKE_SESSION', 'FAKE_STATE', 'FAKE_AGENTS_OUT', 'FAKE_AGENTS_FAIL', 'FAKE_CLAUDE_LOG', 'FAKE_CLAUDE_FAIL', 'FAKE_CLAUDE_FAIL_ONLY') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 }
 
 # A Claude worker whose card is Done on main and which has a (fake, idle) session, with every claude call logged:
@@ -147,6 +187,8 @@ function Start-FinishedClaudeWorker {
 
 # Mark the test card Done on main, as a worker's own commit would. Commits only the task file; Undo-CardDone puts it back.
 function Set-CardDone {
+    # Already Done (an earlier test in the same sequence did it): leave it, and keep the stored original for Undo-CardDone.
+    if ($KitTest.CardFile -and (Get-Content $KitTest.CardFile -Raw) -match '(?m)^status:\s*Done\s*$') { return }
     $KitTest.CardFile = (Get-ChildItem backlog/tasks -Filter 'card-001*' | Select-Object -First 1).FullName
     $KitTest.CardBefore = Get-Content $KitTest.CardFile -Raw
     (Get-Content $KitTest.CardFile) -replace '^status:.*$', 'status: Done' | Set-Content $KitTest.CardFile

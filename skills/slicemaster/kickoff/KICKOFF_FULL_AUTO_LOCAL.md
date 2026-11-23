@@ -11,9 +11,11 @@
 
 - Finish in this order. The Done status and the closing notes go into the same commit as the work, so `<main-branch>`
   never has finished code on a task that is not Done:
-  1. Finish the build and run the checks: `pwsh .orchestration/pre-push-check.ps1` from the worktree root. It ends with
-     one result line per check and a total. All must pass. If a check can't be run, say exactly which and why in your
-     report.
+  1. Finish the build and run the checks from the worktree root, with whichever of the two scripts below the repo has.
+     The script ends with one result line per check and a total. All must pass. If a check can't be run, say exactly
+     which and why in your report.
+     - ps: `pwsh .orchestration/pre-push-check.ps1`
+     - sh: `.orchestration/pre-push-check.sh`
   2. Run the code review and handle every finding (see "Code review").
   3. Update the task with the `backlog` CLI, in your worktree: record your assumptions and decisions (`--append-notes`), and put your closing notes (what
      was verified, review results) in the final summary (`--final-summary`).

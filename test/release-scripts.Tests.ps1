@@ -40,9 +40,9 @@ Describe 'bump.ps1' {
     }
 
     It 'fails when the commit fails' {
-        # A pre-commit hook that rejects the commit.
-        $hook = Join-Path $repo '.git/hooks/pre-commit'
-        [IO.File]::WriteAllText($hook, "#!/bin/sh`nexit 1`n")
+        # Signing with a program that always fails makes `git commit` fail on every OS.
+        git -C $repo config commit.gpgsign true
+        git -C $repo config gpg.program false
         $r = Invoke-Script $bump @('-Version', '1.1.0', '-Root', $repo)
         $r.Code | Should -Not -Be 0
         $r.Text | Should -Not -Match 'Committed'

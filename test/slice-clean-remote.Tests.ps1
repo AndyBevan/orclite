@@ -7,7 +7,7 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe 'slice-clean-remote' {
+Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
     # origin has main, a branch already merged into main ('old') and one that is not ('newwork').
     BeforeEach {
         Set-Location $KitTest.Repo
@@ -31,7 +31,7 @@ Describe 'slice-clean-remote' {
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'merged\s+old'
             $r.Text | Should -Not -Match 'merged\s+newwork'
-            $r.Text | Should -Match 'run with -Apply'
+            $r.Text | Should -Match "run with $ApplyFlag"
             git ls-remote --heads origin old | Should -Not -BeNullOrEmpty
         }
 

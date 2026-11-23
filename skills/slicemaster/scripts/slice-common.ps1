@@ -162,7 +162,7 @@ function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
 
 # --- the worker lifecycle ---------------------------------------------------------------------------------
 # The steps and their order are fixed here. What differs between Claude and Codex is in the hooks each agent script
-# defines (see HOOKS.md in the skill folder). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
+# defines (see the hooks section of slice-claude and slice-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
 
 function Start-Worker {
     Assert-TaskCommitted

@@ -81,6 +81,9 @@ Run this in your repo (use `.agents/skills/` if you only use Codex):
 pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1
 ```
 
+With bash instead of PowerShell (and `jq`), run `bash .claude/skills/slicemaster/scripts/setup-repo.sh`. Add `-Flavor sh` (or `--flavor ps1`
+for the sh script) to choose which flavour of the repo's own hook scripts in `.orchestration/` is created.
+
 Then edit `.orchestration/orchestration-config.json` and `post-worktree-create.ps1` for your repo (see Configuration in the [README](README.md)), and commit.
 
 TODO: a setup wizard, and installing from a private repo.

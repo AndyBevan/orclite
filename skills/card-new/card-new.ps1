@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory)][string]$Title,
     [string]$Type = 'card',
     # Markdown: Intent, Scope, Open Questions. Defaults to the template, whose guidance text must then be replaced.
-    [string]$Description = (Get-Content (Join-Path $PSScriptRoot 'card-template.md') -Raw),
+    [string]$Description = (Get-Content (Join-Path $PSScriptRoot 'card-template.md') -Raw -ErrorAction Stop),
     [string[]]$Ac,
     [string]$Model,
     [string[]]$Dep,

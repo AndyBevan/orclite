@@ -10,7 +10,14 @@ Cards in, finished branches out: start a card and a background agent (Claude or 
 
 ## Requirements
 
-`pwsh` 7.3 or later, `git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI.
+`git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI, plus one of:
+
+- **PowerShell flavour:** `pwsh` 7.3 or later (Windows, Linux, macOS).
+- **sh flavour:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
+
+The skills carry both flavours of every script, and the two behave the same and are tested by the same suite. Setup
+(`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavour of the repo's own hook scripts in
+`.orchestration/` it creates.
 
 ## Quick start
 
