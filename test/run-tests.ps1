@@ -9,8 +9,7 @@
     The same tests run for either flavour (KIT_FLAVOR, set here). The sh flavour needs bash, jq and Linux or macOS. From
     Windows it runs in WSL: the repo is copied into the distro's own filesystem (git is slow on /mnt/c and a Windows checkout
     has CRLF line endings and no executable bit), the line endings and the executable bit are put right, and Linux pwsh runs
-    this script there. The distro needs git, jq, node with the backlog CLI, pwsh and Pester: see poc/setup-wsl.ps1 in the
-    moonkit repo, which builds one.
+    this script there. The distro needs git, jq, node with the backlog CLI, pwsh and Pester.
 .EXAMPLE
     pwsh test/run-tests.ps1                       # ps1 on Windows, sh on Linux/macOS
     pwsh test/run-tests.ps1 -Flavor both          # ps1 here, then sh in WSL
@@ -54,7 +53,7 @@ function Invoke-InWsl {
         [Console]::OutputEncoding = [Text.Encoding]::Unicode   # wsl.exe writes UTF-16
         $script:Distro = wsl -l -q | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notmatch '^docker-desktop' } | Select-Object -First 1
         [Console]::OutputEncoding = $previous
-        if (-not $Distro) { throw 'no WSL distro for the sh flavour (see poc/setup-wsl.ps1)' }
+        if (-not $Distro) { throw 'no WSL distro for the sh flavour (it needs git, jq, node with the backlog CLI, pwsh and Pester)' }
     }
     $src = (wsl -d $Distro -u root -- wslpath -a ($repoRoot -replace '\\', '/')).Trim()
     $relative = if ($Path -eq $PSScriptRoot) { 'test' } else { [IO.Path]::GetRelativePath($repoRoot, (Resolve-Path $Path).Path) -replace '\\', '/' }

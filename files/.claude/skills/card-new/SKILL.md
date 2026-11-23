@@ -1,15 +1,11 @@
 ---
 name: card-new
 description: Create a new card (work item) in this repo from a title and description. Use when asked to write, add, create or log a card, task or idea, e.g. "add a card for X". Not for finding, updating or finishing an existing card.
-scripts:
-  card-new:
-    ps: pwsh -Command '.claude/skills/card-new/card-new.ps1 ...'
-    sh: .claude/skills/card-new/card-new.sh ...
 ---
 
 # Create a card
 
-Cards are Backlog.md tasks in `backlog/tasks/`. Do not number them or edit the files by hand: `card-new` (see `scripts:`)
+Cards are Backlog.md tasks in `backlog/tasks/`. Do not number them or edit the files by hand: `card-new` (see Scripts below)
 calls `backlog task create`, which does the numbering (`CARD-NNN`), and the file.
 
 **Keep cards simple.** Don't overengineer or overcomplicate. Solve only the minimum needed to deliver the functionality.
@@ -25,7 +21,7 @@ calls `backlog task create`, which does the numbering (`CARD-NNN`), and the file
 
    Before running, re-read the draft against the Intent. Cut anything the user did not ask for (a safety check, a
    warning for a rare case) and anything that is how rather than what, or ask the user.
-2. Run `card-new` from `scripts:` at the repo root (see Scripts below for the options, and for how to pass
+2. Run `card-new` at the repo root (see Scripts below for the options, and for how to pass
    the description text as `$d`).
 3. **A card that is recorded but not ready to start is a draft.** If the user wants it written down but not started yet,
    create it as a draft with no acceptance criteria, and start the description with this in bold, with who, when and why filled in:

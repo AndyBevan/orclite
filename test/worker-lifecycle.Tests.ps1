@@ -209,6 +209,9 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             Get-ClaudeLog | Should -Not -Match '--resume'
         }
 
+        # Flaky now and then (seen once in a full run, passing alone and on rerun: git reported 'uncommitted changes' instead of the
+        # failed removal). It holds a file open on Windows, and Windows file locking and deletion depend on timing: a virus scanner or
+        # indexer touching the worktree can change the outcome. Rerun before assuming a real failure.
         It 'clean keeps the branch and the session when the worktree cannot be removed' -Skip:(-not $canLock) {
             Set-CardDone
             $wt = Get-ClaudeWorktree
