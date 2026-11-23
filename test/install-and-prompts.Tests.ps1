@@ -30,13 +30,13 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
                 Test-Path ".claude/skills/card-new/card-new.$ext" | Should -BeTrue -Because $ext
             }
         }
-        It 'setup puts only the hooks of the chosen flavour in .orchestrator' {
-            Get-ChildItem .orchestrator -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
+        It 'setup puts only the hooks of the chosen flavour in .orchestrator/hooks' {
+            Get-ChildItem .orchestrator/hooks -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
         }
         It 'installs the scripts of the chosen flavour' {
             Test-Path ".claude/skills/slicemaster/scripts/slice.$KitFlavor" | Should -BeTrue
             Test-Path ".claude/skills/card-new/card-new.$KitFlavor" | Should -BeTrue
-            Test-Path ".orchestrator/post-worktree-create.$KitFlavor" | Should -BeTrue
+            Test-Path ".orchestrator/hooks/post-worktree-create.$KitFlavor" | Should -BeTrue
         }
         It 'the docs show the commands of both flavours, so the same files work for either' {
             $skill = Get-Content .claude/skills/slicemaster/SKILL.md -Raw
@@ -100,7 +100,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
 
     Describe 'pre-push-check stub' {
         It 'fails with a stub message until the repo fills it in' {
-            $r = Invoke-Script .orchestrator/pre-push-check.ps1
+            $r = Invoke-Script .orchestrator/hooks/pre-push-check.ps1
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'is a stub'
         }

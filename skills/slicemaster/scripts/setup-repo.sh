@@ -5,7 +5,7 @@
 # Needs the `backlog` CLI on PATH (and jq, which the sh scripts use). Statuses are To Do / In Progress / Done; ids are CARD-001;
 # drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orchestrator/
+# Both flavours of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orchestrator/hooks/
 # are written in (post-worktree-create and pre-push-check): sh (default) or ps1. The config.json is the same.
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,14 +37,15 @@ parse_args() {
 
 # Copies the repo's own files from the templates into .orchestrator/, leaving any file that is already there.
 copy_templates() {
-    local file dest
+    local file rel dest
     for file in config.json "post-worktree-create.$flavor" "pre-push-check.$flavor"; do
-        dest="$target/.orchestrator/$file"
-        if [ -e "$dest" ]; then echo "skip  .orchestrator/$file (exists)"; continue; fi
+        case $file in config.json) rel=$file ;; *) rel="hooks/$file" ;; esac
+        dest="$target/.orchestrator/$rel"
+        if [ -e "$dest" ]; then echo "skip  .orchestrator/$rel (exists)"; continue; fi
         mkdir -p "$(dirname "$dest")"
         cp "$templates/$file" "$dest"
         case $file in *.sh) chmod +x "$dest" ;; esac
-        echo "added .orchestrator/$file"
+        echo "added .orchestrator/$rel"
     done
 }
 
@@ -70,4 +71,4 @@ parse_args "$@"
 if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'; fi
 copy_templates
 init_backlog
-echo "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$flavor for this repo."
+echo "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/hooks/post-worktree-create.$flavor for this repo."

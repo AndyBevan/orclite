@@ -132,7 +132,7 @@ function Set-WorktreeValue([string]$Name, [string]$Value) {
 
 # The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
 # (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
-function Get-HookPath { Join-Path $KitTest.Repo ".orchestrator/post-worktree-create.$KitFlavor" }
+function Get-HookPath { Join-Path $KitTest.Repo ".orchestrator/hooks/post-worktree-create.$KitFlavor" }
 
 function Set-Hook([string]$Body) {
     [IO.File]::WriteAllText((Get-HookPath), $(if ($KitFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))

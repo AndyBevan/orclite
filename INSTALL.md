@@ -125,8 +125,8 @@ pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1
 ```
 
 With bash instead of PowerShell (and `jq`), run `bash .claude/skills/slicemaster/scripts/setup-repo.sh`. Add `-Flavor sh` (or `--flavor ps1`
-for the sh script) to choose which flavour of the repo's own hook scripts in `.orchestrator/` is created.
+for the sh script) to choose which flavour of the repo's own hook scripts in `.orchestrator/hooks/` is created.
 
-Then edit `.orchestrator/config.json` and `post-worktree-create.ps1` for your repo (see Configuration in the [README](README.md)), and commit.
+Then edit `.orchestrator/config.json` and `.orchestrator/hooks/post-worktree-create.ps1` for your repo (see Configuration in the [README](README.md)), and commit.
 
 TODO: a setup wizard.

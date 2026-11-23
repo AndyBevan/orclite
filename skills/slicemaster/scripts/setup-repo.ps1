@@ -3,7 +3,7 @@
 # Usage: pwsh <skill>/scripts/setup-repo.ps1 [-Target <repo>] [-ProjectName name] [-Flavor ps1|sh]      (Target defaults to the current repo)
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orchestrator/
+# Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orchestrator/hooks/
 # are written in (post-worktree-create and pre-push-check): ps1 (default) or sh. The config.json is the same.
 param(
     [string]$Target = (git rev-parse --show-toplevel 2>$null),
@@ -20,11 +20,12 @@ $templates = Join-Path $PSScriptRoot '../templates'
 if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
 
 foreach ($file in 'config.json', "post-worktree-create.$Flavor", "pre-push-check.$Flavor") {
-    $dest = Join-Path $Target ".orchestrator/$file"
-    if (Test-Path $dest) { Write-Host "skip  .orchestrator/$file (exists)"; continue }
+    $rel = if ($file -eq 'config.json') { $file } else { "hooks/$file" }
+    $dest = Join-Path $Target ".orchestrator/$rel"
+    if (Test-Path $dest) { Write-Host "skip  .orchestrator/$rel (exists)"; continue }
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
     Copy-Item (Join-Path $templates $file) $dest
-    Write-Host "added .orchestrator/$file"
+    Write-Host "added .orchestrator/$rel"
 }
 
 $config = Join-Path $Target 'backlog/config.yml'
@@ -45,4 +46,4 @@ if (Test-Path $config) {
     }
     finally { Pop-Location }
 }
-Write-Host "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$Flavor for this repo."
+Write-Host "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/hooks/post-worktree-create.$Flavor for this repo."
