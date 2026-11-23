@@ -14,8 +14,8 @@
   1. Finish the build and run the checks from the worktree root, with whichever of the two scripts below the repo has.
      The script ends with one result line per check and a total. All must pass. If a check can't be run, say exactly
      which and why in your report.
-     - ps: `pwsh .orchestrator/pre-push-check.ps1`
-     - sh: `.orchestrator/pre-push-check.sh`
+     - ps: `pwsh .orchestrator/hooks/pre-push-check.ps1`
+     - sh: `.orchestrator/hooks/pre-push-check.sh`
   2. Run the code review and handle every finding (see "Code review").
   3. Update the task with the `backlog` CLI, in your worktree: record your assumptions and decisions (`--append-notes`), and put your closing notes (what
      was verified, review results) in the final summary (`--final-summary`).

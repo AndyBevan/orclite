@@ -7,5 +7,5 @@
 #   - print one result line per check and a total;
 #   - exit 0 when every check passed and 1 when any failed.
 # Until you do, it fails with the message below.
-echo "pre-push-check.sh is a stub: put this repo's checks in .orchestrator/pre-push-check.sh." >&2
+echo "pre-push-check.sh is a stub: put this repo's checks in .orchestrator/hooks/pre-push-check.sh." >&2
 exit 1
