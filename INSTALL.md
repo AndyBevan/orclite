@@ -1,7 +1,24 @@
+- [Install in two steps](#install-in-two-steps)
 - [Install Options](#install-options)
   - [npx skills](#npx-skills)
   - [Download or clone](#download-or-clone)
 - [After installing](#after-installing)
+
+# Install in two steps
+
+1. In your git repo, install the skills (below, or [Download or clone](#download-or-clone) for no Node):
+
+   ```
+   npx skills add AndyBevan/orchestrator-lite -a claude-code -a codex --copy -y
+   ```
+
+2. Then set the repo up, once ([After installing](#after-installing)). Use `.agents/skills/` instead of `.claude/skills/` if you only use Codex:
+
+   ```
+   pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1
+   ```
+
+`slice.ps1` and `card-new.ps1` stop with this same instruction if you skip step 2.
 
 # Install Options
 
