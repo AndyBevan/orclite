@@ -90,18 +90,21 @@ function Get-ReportInstruction([string]$OrchestratorName) {
     "run ``codex queue --thread $OrchestratorName --message <text>`` to send a message"
 }
 
-# --- hooks (see HOOKS.md in the skill folder) ---------------------------------------------
+# --- hooks: what slice-common calls; each agent script supplies its own -------------------
 
 function Get-WorkerBranch($Card) { "$($Card.WorktreeName)-codex" }
 
 function Get-WorkerWorktree($Card) { Get-WorktreePath (Get-WorkerBranch $Card) }
 
+# Does a session or worker state already exist for the card? (start, done and clean use it)
 function Test-WorkerExists($Card) { Test-Path (Get-WorkerState $Card).Dir }
 
+# Returns the 'still running' text if the card's worker is running now, otherwise nothing.
 function Test-WorkerRunning($Card) {
     if (Get-WorkerProcess (Get-WorkerState $Card).Pid) { 'still running' }
 }
 
+# Who the worker reports to; fails if there is none.
 function Get-OrchestratorName {
     if (-not $env:CODEX_THREAD_ID) { Fail 'not running inside a Codex session: CODEX_THREAD_ID is not set' }
     $env:CODEX_THREAD_ID
@@ -135,6 +138,7 @@ function Resume-Agent($Card, [string]$Worktree) {
     "worker PID $($process.Id); logs: $resumeEvents"
 }
 
+# Stops the running agent. Only the stop verb uses it: done, clean and resume refuse a running worker instead.
 function Stop-Agent($Card) {
     $process = Get-WorkerProcess (Get-WorkerState $Card).Pid
     if (-not $process) { Fail "worker '$($Card.Name)' is not running" }

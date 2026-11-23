@@ -49,9 +49,18 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'slice-common.ps1')
 
-# All sessions on this machine, so this is only for modest numbers of sessions.
+# Every session on this machine, read once per run (Read-Sessions refreshes it). Fails the whole run if 'claude agents' fails:
+# "no sessions" must never be guessed from an error.
+$script:Sessions = $null
+function Read-Sessions {
+    $out = claude agents --json --all
+    if ($LASTEXITCODE -ne 0) { Fail "'claude agents' failed (exit $LASTEXITCODE), so the sessions are unknown" }
+    $script:Sessions = @($out | ConvertFrom-Json)
+}
+
 function Find-Sessions([string]$Name) {
-    @(claude agents --json --all | ConvertFrom-Json | Where-Object { $_.PSObject.Properties['name'] -and $_.name -eq $Name })
+    if ($null -eq $script:Sessions) { Read-Sessions }
+    @($script:Sessions | Where-Object { $_.PSObject.Properties['name'] -and $_.name -eq $Name })
 }
 
 # A resume leaves the old session behind with the same name, so take the newest: that is the live conversation.
@@ -77,7 +86,9 @@ function Remove-Sessions($Sessions) {
 # until a process id matches a running session. Returns nothing outside a session.
 function Get-CallerSessionName {
     $sessionByPid = @{}
-    foreach ($session in (claude agents --json | ConvertFrom-Json)) { if (-not $session.PSObject.Properties["pid"]) { continue }; $sessionByPid[[int]$session.pid] = $session }
+    $out = claude agents --json
+    if ($LASTEXITCODE -ne 0) { Fail "'claude agents' failed (exit $LASTEXITCODE), so this session cannot be identified" }
+    foreach ($session in ($out | ConvertFrom-Json)) { if (-not $session.PSObject.Properties["pid"]) { continue }; $sessionByPid[[int]$session.pid] = $session }
 
     $processId = $PID
     while ($processId) {
@@ -136,18 +147,21 @@ function Invoke-Claude([string]$Dir, [string[]]$ClaudeArgs) {
     }
 }
 
-# --- hooks (see HOOKS.md in the skill folder) ---------------------------------------------
+# --- hooks: what slice-common calls; each agent script supplies its own -------------------
 
 function Get-WorkerBranch($Card) { "$(Get-BranchPrefix)$($Card.WorktreeName)" }
 
 function Get-WorkerWorktree($Card) { Get-WorktreePath $Card.WorktreeName }
 
+# Does a session or worker state already exist for the card? (start, done and clean use it)
 function Test-WorkerExists($Card) { [bool](Find-Sessions $Card.Name) }
 
+# Returns the 'still working' text if the card's worker is working now, otherwise nothing.
 function Test-WorkerRunning($Card) {
     if (Find-Sessions $Card.Name | Where-Object { Test-Active $_ }) { 'still working' }
 }
 
+# Who the worker reports to; fails if there is none.
 function Get-OrchestratorName {
     $orchestratorName = if ($Orchestrator) { $Orchestrator } else { Get-CallerSessionName }
     if (-not $orchestratorName) { Fail 'not running inside a Claude session: pass -Orchestrator <session name>' }
@@ -184,6 +198,7 @@ function Invoke-OnSession($Card, [string]$Command) {
     exit $LASTEXITCODE
 }
 
+# Stops the running agent. Only the stop verb uses it: done, clean and resume refuse a running worker instead.
 function Stop-Agent($Card) { Invoke-OnSession $Card 'stop' }
 
 # Stops the card's finished (idle) sessions so they let go of the worktree folder: on Windows an idle background session
@@ -202,7 +217,11 @@ function Show-AgentLogs($Card) { Invoke-OnSession $Card 'logs' }
 function Open-AgentSession($Card) { Invoke-OnSession $Card 'attach' }
 
 # claude rm on every session with the card's name (a resume leaves the old one behind). False if any failed.
-function Remove-AgentSession($Card) { Remove-Sessions (Find-Sessions $Card.Name) }
+# A failed start may have left a session behind that the first read did not see, so start reads the list again.
+function Remove-AgentSession($Card) {
+    if ($Verb -eq 'start') { Read-Sessions }
+    Remove-Sessions (Find-Sessions $Card.Name)
+}
 
 # --- main ------------------------------------------------------------------
 

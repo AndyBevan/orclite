@@ -1,0 +1,21 @@
+#!/bin/sh
+# Fake claude for Linux, the twin of claude.cmd. If FAKE_CLAUDE_LOG is set, every call is appended to that file. If FAKE_CLAUDE_FAIL is
+# set, every call except "agents" prints a failure and exits 7 (only calls to the command named in FAKE_CLAUDE_FAIL_ONLY, if that is set).
+# If FAKE_AGENTS_FAIL is set, "agents" prints a failure and exits 6. Otherwise "agents" lists no sessions, or one named $FAKE_SESSION (state $FAKE_STATE, default idle) if that is set, or just prints
+# $FAKE_AGENTS_OUT if that is set. Anything else reports a background session.
+if [ -n "$FAKE_CLAUDE_LOG" ]; then echo "$*" >> "$FAKE_CLAUDE_LOG"; fi
+if [ "$1" = agents ]; then
+    if [ -n "$FAKE_AGENTS_FAIL" ]; then echo "simulated agents failure" >&2; exit 6; fi
+    if [ -n "$FAKE_AGENTS_OUT" ]; then echo "$FAKE_AGENTS_OUT"; exit 0; fi
+    if [ -n "$FAKE_SESSION" ]; then
+        printf '[{"name":"%s","sessionId":"1234567890abcdef","state":"%s"}]\n' "$FAKE_SESSION" "${FAKE_STATE:-idle}"
+        exit 0
+    fi
+    echo '[]'
+    exit 0
+fi
+if [ -n "$FAKE_CLAUDE_FAIL" ]; then
+    if [ -z "$FAKE_CLAUDE_FAIL_ONLY" ] || [ "$1" = "$FAKE_CLAUDE_FAIL_ONLY" ]; then echo "simulated native failure"; exit 7; fi
+fi
+echo "backgrounded fake session"
+exit 0

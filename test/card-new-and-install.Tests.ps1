@@ -1,0 +1,132 @@
+# card-new (its options and quoting) and the installer (re-running, project name, bad arguments), for either flavour of the
+# scripts. Needs git and the `backlog` CLI on PATH. Run through run-tests.ps1.
+BeforeAll {
+    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
+    New-ScratchRepo
+    if (-not (Install-Kit)) { throw 'install failed' }
+    $cardNew = ".claude/skills/card-new/card-new.ps1"
+    function New-Card([string[]]$CardArgs) { Invoke-Script $cardNew $CardArgs }
+    function Get-CardText([string]$Title) {
+        $f = Get-ChildItem backlog -Recurse -Filter '*.md' | Where-Object { (Get-Content $_.FullName -Raw) -match [regex]::Escape($Title) } | Select-Object -First 1
+        if ($f) { Get-Content $f.FullName -Raw }
+    }
+    # Runs the installer into a new folder and returns the folder and what it printed.
+    function Install-Into([string[]]$InstallArgs) {
+        $dir = Join-Path $KitTest.Root "install-$([guid]::NewGuid().ToString('N').Substring(0, 6))"
+        New-Item -ItemType Directory $dir | Out-Null
+        git -C $dir init -q -b main
+        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') $dir @InstallArgs 2>&1 | Out-String }
+               else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $dir @InstallArgs 2>&1 | Out-String }
+        [pscustomobject]@{ Dir = $dir; Code = $LASTEXITCODE; Text = $out }
+    }
+}
+
+AfterAll { Remove-ScratchRepo }
+
+Describe "card-new [$env:KIT_FLAVOR]" {
+    It 'keeps quotes, backticks, dollar signs and several lines in the description' {
+        $d = "Intent: it's `"quoted`"`n`n``code`` and `$HOME`n- item"
+        $r = New-Card '-Title', 'Quoting card', '-Description', $d, '-Ac', 'one'
+        $r.Code | Should -Be 0 -Because $r.Text
+        $text = Get-CardText 'Quoting card'
+        $text | Should -Match 'it''s "quoted"'
+        $text | Should -Match '`code` and \$HOME'
+        $text | Should -Match '- item'
+    }
+
+    It 'adds each acceptance criterion' {
+        # PowerShell takes a list for a repeated option; the sh script takes the option again.
+        $acs = if ($KitFlavor -eq 'sh') { @('--ac', 'first criterion', '--ac', 'second criterion') } else { @('-Ac', 'first criterion,second criterion') }
+        $r = New-Card (@('-Title', 'Ac card', '-Description', 'Intent: x.') + $acs)
+        $r.Code | Should -Be 0 -Because $r.Text
+        $text = Get-CardText 'Ac card'
+        $text | Should -Match 'first criterion'
+        $text | Should -Match 'second criterion'
+    }
+
+    It 'labels the card with its model and records its dependency' {
+        $r = New-Card '-Title', 'Model card', '-Description', 'Intent: x.', '-Model', 'haiku', '-Dep', 'CARD-001'
+        $r.Code | Should -Be 0 -Because $r.Text
+        $text = Get-CardText 'Model card'
+        $text | Should -Match 'model-haiku'
+        $text | Should -Match '(?i)card-001'
+    }
+
+    It 'a draft goes to backlog/drafts' {
+        $r = New-Card '-Title', 'Draft card', '-Description', 'Intent: x.', '-Draft'
+        $r.Code | Should -Be 0 -Because $r.Text
+        (Get-ChildItem backlog/drafts -Filter '*.md' | Where-Object { $_.Name -match 'Draft' }) | Should -Not -BeNullOrEmpty
+    }
+
+    It 'without a description uses the template' {
+        $r = New-Card '-Title', 'Template card'
+        $r.Code | Should -Be 0 -Because $r.Text
+        Get-CardText 'Template card' | Should -Match 'Why this work is wanted'
+    }
+
+    # PowerShell prompts for a missing mandatory parameter, which would wait for a person here.
+    It 'fails without a title' -Skip:($KitFlavor -ne 'sh') {
+        (New-Card '-Description', 'x').Code | Should -Not -Be 0
+    }
+
+    It 'fails on an unknown option' {
+        (New-Card '-Title', 'x', '-Nonsense', 'y').Code | Should -Not -Be 0
+    }
+
+    It 'fails, naming the file, when the template is missing and no description is given' {
+        $file = '.claude/skills/card-new/card-template.md'
+        $saved = Get-Content $file -Raw
+        Remove-Item $file
+        try { $r = New-Card '-Title', 'No template card' }
+        finally { [IO.File]::WriteAllText((Join-Path $KitTest.Repo $file), $saved) }
+        $r.Code | Should -Not -Be 0
+        $r.Text | Should -Match 'card-template\.md'
+        Get-CardText 'No template card' | Should -BeNullOrEmpty
+    }
+}
+
+Describe "install [$env:KIT_FLAVOR]" {
+    It 'a second run changes nothing and says so' {
+        $first = Install-Into @()
+        $first.Code | Should -Be 0 -Because $first.Text
+        if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') $first.Dir 2>&1 | Out-String | Set-Variable second }
+        else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') $first.Dir 2>&1 | Out-String | Set-Variable second }
+        $second | Should -Not -Match 'added'
+        $second | Should -Match 'skip'
+    }
+
+    It 'puts the project name in backlog/config.yml' {
+        $r = Install-Into @($(if ($KitFlavor -eq 'sh') { '--project-name' } else { '-ProjectName' }), 'Zebra Project')
+        $r.Code | Should -Be 0 -Because $r.Text
+        Get-Content (Join-Path $r.Dir 'backlog/config.yml') -Raw | Should -Match 'Zebra Project'
+    }
+
+    It 'rejects an unknown flavour' {
+        (Install-Into @($(if ($KitFlavor -eq 'sh') { '--flavor' } else { '-Flavor' }), 'nonsense')).Code | Should -Not -Be 0
+    }
+
+    It 'rejects a folder that does not exist' {
+        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $KitRoot 'install.sh') (Join-Path $KitTest.Root 'nothing-here') 2>&1 | Out-String }
+               else { & pwsh -NoProfile -File (Join-Path $KitRoot 'install.ps1') (Join-Path $KitTest.Root 'nothing-here') 2>&1 | Out-String }
+        $LASTEXITCODE | Should -Not -Be 0
+    }
+
+    It 'installs the other flavour on request' {
+        $other = if ($KitFlavor -eq 'sh') { 'ps1' } else { 'sh' }
+        $r = Install-Into @($(if ($KitFlavor -eq 'sh') { '--flavor' } else { '-Flavor' }), $other)
+        $r.Code | Should -Be 0 -Because $r.Text
+        Test-Path (Join-Path $r.Dir ".claude/skills/card-new/card-new.$other") | Should -BeTrue
+        Test-Path (Join-Path $r.Dir ".claude/skills/card-new/card-new.$KitFlavor") | Should -BeFalse
+    }
+
+    It 'fails when backlog/config.yml is missing from the kit' -Skip:($KitFlavor -ne 'sh') {
+        $copy = Join-Path $KitTest.Root 'kit-copy'
+        Copy-Item $KitRoot $copy -Recurse
+        Remove-Item (Join-Path $copy 'backlog-config.yml')
+        $dir = Join-Path $KitTest.Root 'install-nocfg'
+        New-Item -ItemType Directory $dir | Out-Null
+        $out = & bash (Join-Path $copy 'install.sh') $dir 2>&1 | Out-String
+        $LASTEXITCODE | Should -Not -Be 0
+        $out | Should -Match 'backlog-config\.yml'
+    }
+}

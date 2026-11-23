@@ -16,7 +16,7 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe 'worker safety' {
+Describe "worker safety [$env:KIT_FLAVOR]" {
     BeforeEach { Set-Location $KitTest.Repo }
 
     AfterEach {
@@ -130,6 +130,32 @@ Describe 'worker safety' {
             $r.Code | Should -Not -Be 0
             Test-Path $wt | Should -BeTrue
             git branch --list $branch | Should -Not -BeNullOrEmpty
+        }
+
+        It 'done stops and keeps everything when claude agents fails' {
+            $env:FAKE_AGENTS_FAIL = '1'
+            $r = Invoke-SliceClaude 'done', 'CARD-001'
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'claude agents'
+            Test-Path $wt | Should -BeTrue
+            git branch --list $branch | Should -Not -BeNullOrEmpty
+            Test-SessionTouched | Should -BeFalse
+        }
+
+        It 'clean removes nothing when claude agents fails' {
+            $env:FAKE_AGENTS_FAIL = '1'
+            $r = Invoke-SliceClaude 'clean'
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'claude agents'
+            Test-Path $wt | Should -BeTrue
+            git branch --list $branch | Should -Not -BeNullOrEmpty
+            Test-SessionTouched | Should -BeFalse
+        }
+
+        It 'clean asks claude for the session list once, however many cards there are' {
+            $r = Invoke-SliceClaude 'clean', '-DryRun'
+            $r.Code | Should -Be 0 -Because $r.Text
+            @((Get-ClaudeLog) -split "`n" | Where-Object { $_ -match '^agents' }).Count | Should -Be 1
         }
 
         It 'done -DryRun changes nothing' {

@@ -1,0 +1,3 @@
+# The sh flavour of the kit runs on Linux and macOS: its scripts must keep LF endings, whatever core.autocrlf says.
+*.sh text eol=lf
+test/fixtures/fakebin-sh/* text eol=lf

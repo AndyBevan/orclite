@@ -11,13 +11,13 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe 'worktree backends' {
+Describe "worktree backends [$env:KIT_FLAVOR]" {
     BeforeEach { Set-Location $KitTest.Repo }
 
     AfterEach { Reset-Workers }
 
     # The default worktree backend, called through its shim as git-wt would be.
-    Describe 'git-wt-ps1 backend: switch, list, remove' {
+    Describe 'default backend (git-wt-ps1 or git-wt-sh): switch, list, remove' {
         BeforeAll {
             Set-Hook $RecordingHook
             $backend = "$SliceScripts/git-wt-ps1-compat.ps1"
@@ -61,7 +61,7 @@ Describe 'worktree backends' {
         }
     }
 
-    Describe 'git-wt-ps1 backend: a failing hook' {
+    Describe 'default backend: a failing hook' {
         It 'makes switch exit nonzero' {
             Set-Hook 'exit 1'
             $path = Join-Path $KitTest.Root 'wt-backend-fail'
@@ -93,7 +93,7 @@ Describe 'worktree backends' {
         }
 
         It 'still succeeds with no hook script' {
-            Remove-Item .orchestration/post-worktree-create.ps1 -ErrorAction SilentlyContinue
+            Remove-Hook
             $r = Start-CodexWorker
             $r.Code | Should -Be 0 -Because $r.Text
             Test-Path (Get-CodexWorktree) | Should -BeTrue

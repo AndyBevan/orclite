@@ -1,9 +1,13 @@
 # Installs the orchestration kit into a repo and sets up Backlog.md. Existing files are left alone.
-# Usage: pwsh install.ps1 <path-to-repo> [-ProjectName name]
+# Usage: pwsh install.ps1 <path-to-repo> [-ProjectName name] [-Flavor ps1|sh]
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
+#
+# A repo gets one flavour of the scripts (default ps1), laid out the same either way: a *.ps1 file is installed only for
+# -Flavor ps1, a *.sh file only for -Flavor sh. Everything else (docs, config) is installed as it is, and shows both flavours.
 param(
     [Parameter(Mandatory)][string]$Target,
-    [string]$ProjectName = (Split-Path (Resolve-Path $Target) -Leaf)
+    [string]$ProjectName = (Split-Path (Resolve-Path $Target) -Leaf),
+    [ValidateSet('ps1', 'sh')][string]$Flavor = 'ps1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,6 +17,8 @@ $PSNativeCommandArgumentPassing = 'Standard'
 $src = Join-Path $PSScriptRoot 'files'
 Get-ChildItem $src -Recurse -File -Force | ForEach-Object {
     $rel  = $_.FullName.Substring($src.Length + 1)
+    # A script is installed only if it is the chosen flavour's.
+    if ($_.Name -match '\.(ps1|sh)$' -and $Matches[1] -ne $Flavor) { return }
     $dest = Join-Path $Target $rel
     if (Test-Path $dest) { Write-Host "skip  $rel (exists)"; return }
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
@@ -38,4 +44,4 @@ if (Test-Path $config) {
     }
     finally { Pop-Location }
 }
-Write-Host "Done. Edit .orchestration/orchestration-config.json (conventionsFile, mode) and .orchestration/post-worktree-create.ps1 for this repo."
+Write-Host "Done. Edit .orchestration/orchestration-config.json (conventionsFile, mode) and .orchestration/post-worktree-create.$Flavor for this repo."

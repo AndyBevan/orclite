@@ -1,6 +1,11 @@
 # The worker verbs (start, logs, stop, resume, clean, done) for Codex and Claude, against the fake agents. Run through
 # run-tests.ps1. The refusal paths of clean and done (dirty, unmerged, running, not pushed) are in worker-safety.Tests.ps1.
 # A Describe with BeforeAll/AfterAll is one sequence: its tests share the worker and run in order.
+# The tests that hold a file open so the worktree cannot be removed need Windows, which refuses to delete an open file.
+BeforeDiscovery {
+    $canLock = [bool]$IsWindows
+}
+
 BeforeAll {
     . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
     New-KitRepo
@@ -8,7 +13,7 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe 'worker lifecycle' {
+Describe "worker lifecycle [$env:KIT_FLAVOR]" {
     BeforeEach { Set-Location $KitTest.Repo }
 
     Describe 'clean and done leave a worker whose card is not Done' {
@@ -151,7 +156,7 @@ Describe 'worker lifecycle' {
         }
 
         # Last: it leaves a half-deleted worktree.
-        It 'clean keeps the branch when the worktree cannot be removed' {
+        It 'clean keeps the branch when the worktree cannot be removed' -Skip:(-not $canLock) {
             $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/slicemaster/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
             try { $r = Invoke-Slice 'clean' }
             finally { $lock.Dispose() }
@@ -204,7 +209,7 @@ Describe 'worker lifecycle' {
             Get-ClaudeLog | Should -Not -Match '--resume'
         }
 
-        It 'clean keeps the branch and the session when the worktree cannot be removed' {
+        It 'clean keeps the branch and the session when the worktree cannot be removed' -Skip:(-not $canLock) {
             Set-CardDone
             $wt = Get-ClaudeWorktree
             git -C $wt status --short | Out-Null   # refresh its index first: git cannot hash a locked file it has not checked yet
@@ -218,6 +223,7 @@ Describe 'worker lifecycle' {
 
         # The failed removal left a half-deleted worktree; clear it, then a fresh worker shows the log does record `rm`.
         It 'clean removes the session when the worktree is removed' {
+            Set-CardDone
             Remove-Item (Get-ClaudeWorktree) -Recurse -Force -ErrorAction SilentlyContinue
             git worktree prune
             Reset-Workers
@@ -247,9 +253,29 @@ Describe 'worker lifecycle' {
             Reset-Workers
         }
 
+        It 'start fails and makes no worktree when claude agents fails' {
+            Reset-Workers
+            Remove-Item Env:FAKE_SESSION -ErrorAction SilentlyContinue
+            $env:FAKE_AGENTS_FAIL = '1'
+            try { $r = Start-ClaudeWorker } finally { Remove-Item Env:FAKE_AGENTS_FAIL }
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'claude agents'
+            Test-Path (Get-ClaudeWorktree) | Should -BeFalse
+        }
+
+        It 'start without --orchestrator says claude agents failed, not that it is outside a session' {
+            Reset-Workers
+            Remove-Item Env:FAKE_SESSION -ErrorAction SilentlyContinue
+            $env:FAKE_AGENTS_FAIL = '1'
+            try { $r = Invoke-SliceClaude 'start', 'CARD-001' } finally { Remove-Item Env:FAKE_AGENTS_FAIL }
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match 'claude agents'
+            Test-Path (Get-ClaudeWorktree) | Should -BeFalse
+        }
+
         It 'a failing claude fails the start and its output is shown' {
             Reset-Workers
-            Remove-Item Env:FAKE_SESSION
+            Remove-Item Env:FAKE_SESSION -ErrorAction SilentlyContinue
             $env:FAKE_CLAUDE_FAIL = '1'
             $r = Start-ClaudeWorker
             $r.Code | Should -Not -Be 0
