@@ -6,7 +6,7 @@
 #
 # Same idea as slice-claude.sh, but Codex has no background-session manager here, so this script makes the worktree itself
 # and tracks the worker process. The prompt comes from ../kickoff and the settings from
-# .orchestration/orchestration-config.json. The repo is the one that contains this script. Codex ignores any 'model-<name>'
+# .orchestrator/orchestration-config.json. The repo is the one that contains this script. Codex ignores any 'model-<name>'
 # label on the task.
 #
 # The worktree is a sibling folder (<repo>-card-040-codex) on branch card-040-codex, so it never clashes with a Claude

@@ -1,9 +1,9 @@
-# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orchestration/
+# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orchestrator/
 # from the templates and sets up Backlog.md. Existing files are left alone.
 # Usage: pwsh <skill>/scripts/setup-repo.ps1 [-Target <repo>] [-ProjectName name] [-Flavor ps1|sh]      (Target defaults to the current repo)
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orchestration/
+# Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orchestrator/
 # are written in (post-worktree-create and pre-push-check): ps1 (default) or sh. The orchestration-config.json is the same.
 param(
     [string]$Target = (git rev-parse --show-toplevel 2>$null),
@@ -20,11 +20,11 @@ $templates = Join-Path $PSScriptRoot '../templates'
 if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
 
 foreach ($file in 'orchestration-config.json', "post-worktree-create.$Flavor", "pre-push-check.$Flavor") {
-    $dest = Join-Path $Target ".orchestration/$file"
-    if (Test-Path $dest) { Write-Host "skip  .orchestration/$file (exists)"; continue }
+    $dest = Join-Path $Target ".orchestrator/$file"
+    if (Test-Path $dest) { Write-Host "skip  .orchestrator/$file (exists)"; continue }
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
     Copy-Item (Join-Path $templates $file) $dest
-    Write-Host "added .orchestration/$file"
+    Write-Host "added .orchestrator/$file"
 }
 
 $config = Join-Path $Target 'backlog/config.yml'
@@ -45,4 +45,4 @@ if (Test-Path $config) {
     }
     finally { Pop-Location }
 }
-Write-Host "Done. Edit .orchestration/orchestration-config.json (conventionsFile, mode) and .orchestration/post-worktree-create.$Flavor for this repo."
+Write-Host "Done. Edit .orchestrator/orchestration-config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$Flavor for this repo."

@@ -17,7 +17,7 @@ Cards in, finished branches out: start a card and a background agent (Claude or 
 
 The skills carry both flavours of every script, and the two behave the same and are tested by the same suite. Setup
 (`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavour of the repo's own hook scripts in
-`.orchestration/` it creates.
+`.orchestrator/` it creates.
 
 ## Quick start
 
@@ -29,7 +29,7 @@ Cards are [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks. "start CARD-
 
 ## Configuration
 
-Your repo's settings live in `.orchestration/orchestration-config.json`:
+Your repo's settings live in `.orchestrator/orchestration-config.json`:
 
 | Key | Meaning |
 |---|---|

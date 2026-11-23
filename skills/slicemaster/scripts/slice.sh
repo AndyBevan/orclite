@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Launch and manage one background worker per Backlog.md task (card), on Claude or Codex. The sh twin of slice.ps1.
 #
-# Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestration/orchestration-config.json and runs
+# Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestrator/orchestration-config.json and runs
 # slice-claude.sh or slice-codex.sh with the same arguments. The task is given by id: CARD-40, card-040 or 40.
 # See those scripts for what each verb does.
 #
@@ -13,7 +13,7 @@
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$dir/repo-root.sh"
-config="$(get_repo_root || exit 1)/.orchestration/orchestration-config.json"
+config="$(get_repo_root || exit 1)/.orchestrator/orchestration-config.json"
 
 die() { echo "FAIL: $*" >&2; exit 1; }
 

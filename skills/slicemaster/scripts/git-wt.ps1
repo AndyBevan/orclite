@@ -2,7 +2,7 @@
 .SYNOPSIS
     Make, list or remove git worktrees with plain git. Returns PowerShell objects.
 .DESCRIPTION
-    Create  makes a branch and a worktree for it, then runs .orchestration/post-worktree-create.ps1 if it
+    Create  makes a branch and a worktree for it, then runs .orchestrator/post-worktree-create.ps1 if it
             exists. If the hook fails the worktree is left in place and this script fails.
     List    returns every worktree of the repo, the main checkout first.
     Remove  removes a worktree. Refuses one with uncommitted changes. The branch is kept unless -DeleteBranch is
@@ -63,7 +63,7 @@ function Add-Worktree {
     if (-not $Branch -or -not $Path) { throw 'Create needs -Branch and -Path' }
     $worktreePath = [IO.Path]::GetFullPath($Path, $repoDir)
     Invoke-Git @('worktree', 'add', '-q', '-b', $Branch, $worktreePath, $Base) | Out-Null
-    $hook = Join-Path (Get-RepoRoot) '.orchestration/post-worktree-create.ps1'
+    $hook = Join-Path (Get-RepoRoot) '.orchestrator/post-worktree-create.ps1'
     if (Test-Path $hook) {
         # The hook runs in the new worktree and takes no arguments. Its output goes to stderr, so it never mixes with
         # what this script returns.

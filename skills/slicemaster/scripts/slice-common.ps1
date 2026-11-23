@@ -3,9 +3,9 @@
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 
 # This kit lives in the slicemaster skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
-# and edits is in .orchestration/ at the repo root (see Get-RepoRoot): orchestration-config.json,
+# and edits is in .orchestrator/ at the repo root (see Get-RepoRoot): orchestration-config.json,
 # post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
-function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orchestration' }
+function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orchestrator' }
 $KickoffDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'kickoff'
 
 function Fail([string]$Message) {
@@ -42,7 +42,7 @@ function Get-CardTitle([string]$TaskFile) {
 }
 
 # Repo-specific values (task folder, branch) live in
-# .orchestration/orchestration-config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
+# .orchestrator/orchestration-config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
