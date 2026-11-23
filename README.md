@@ -29,7 +29,7 @@ Cards are [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks. "start CARD-
 
 ## Configuration
 
-Your repo's settings live in `.orchestrator/orchestration-config.json`:
+Your repo's settings live in `.orchestrator/config.json`:
 
 | Key | Meaning |
 |---|---|

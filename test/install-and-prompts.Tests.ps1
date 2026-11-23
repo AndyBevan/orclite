@@ -7,7 +7,7 @@ BeforeAll {
     $installed = Install-Kit
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orchestrator/orchestration-config.json -Raw
+    $KitTest.Config = Get-Content .orchestrator/config.json -Raw
 }
 
 AfterAll { Remove-ScratchRepo }

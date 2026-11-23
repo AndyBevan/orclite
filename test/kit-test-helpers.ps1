@@ -113,21 +113,21 @@ function New-KitRepo {
     if (-not (Install-Kit)) { throw 'setup-repo failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orchestrator/orchestration-config.json -Raw
+    $KitTest.Config = Get-Content .orchestrator/config.json -Raw
 }
 
-function Reset-Config { Set-Content .orchestrator/orchestration-config.json $KitTest.Config -NoNewline }
+function Reset-Config { Set-Content .orchestrator/config.json $KitTest.Config -NoNewline }
 
 function Set-ConfigValue([string]$Name, [object]$Value) {
-    $json = Get-Content .orchestrator/orchestration-config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
     $json | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/orchestration-config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
 }
 
 function Set-WorktreeValue([string]$Name, [string]$Value) {
-    $json = Get-Content .orchestrator/orchestration-config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
     $json.worktree | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/orchestration-config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
 }
 
 # The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
@@ -141,7 +141,7 @@ function Set-Hook([string]$Body) {
 function Remove-Hook { Remove-Item (Get-HookPath) -ErrorAction SilentlyContinue }
 
 # Use Worktrunk (git-wt) to make worktrees: the fixture config files go in .config, the hook is committed (the worktree
-# is a checkout of main, so it only sees committed files), and orchestration-config.json says so.
+# is a checkout of main, so it only sees committed files), and config.json says so.
 function Use-Worktrunk([string]$HookBody) {
     New-Item -ItemType Directory .config -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot $(if ($KitFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config

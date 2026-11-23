@@ -3,7 +3,7 @@
     Launch and manage one background worker per Backlog.md task (card), on Claude or Codex.
 
 .DESCRIPTION
-    Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestrator/orchestration-config.json and runs
+    Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestrator/config.json and runs
     slice-claude.ps1 or slice-codex.ps1 with the same arguments. The task is given by id: CARD-40, card-040 or 40.
     See those scripts for what each verb does.
 
@@ -31,7 +31,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
-try { $configPath = Join-Path (Get-RepoRoot) '.orchestrator/orchestration-config.json' }
+try { $configPath = Join-Path (Get-RepoRoot) '.orchestrator/config.json' }
 catch { Write-Host "FAIL: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 $repoRoot = Get-RepoRoot
 # Only the verbs that read or change a card need Backlog.md; stop, logs, attach and clean must work without it.
@@ -42,7 +42,7 @@ if (-not (Test-Path $configPath) -or ($needsBacklog -and -not (Test-Path (Join-P
 }
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
 $agent = if ($config.PSObject.Properties['agent']) { $config.agent } else { 'claude' }
-if ($agent -notin 'claude', 'codex') { Write-Host "FAIL: orchestration-config.json 'agent' must be 'claude' or 'codex', got '$agent'" -ForegroundColor Red; exit 1 }
+if ($agent -notin 'claude', 'codex') { Write-Host "FAIL: config.json 'agent' must be 'claude' or 'codex', got '$agent'" -ForegroundColor Red; exit 1 }
 
 & (Join-Path $PSScriptRoot "slice-$agent.ps1") @PSBoundParameters
 exit $LASTEXITCODE

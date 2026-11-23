@@ -9,7 +9,7 @@ metadata:
 
 You are the orchestrator. This skill launches workers and handles their reports.
 Cards are Backlog.md tasks; the task folder is `tasksDir` in
-`.orchestrator/orchestration-config.json`, which `slice` reads itself. The commands for each flavour are under [Commands](#commands) at the end.
+`.orchestrator/config.json`, which `slice` reads itself. The commands for each flavour are under [Commands](#commands) at the end.
 
 ## Start a card
 

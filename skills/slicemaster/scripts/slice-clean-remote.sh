@@ -5,7 +5,7 @@
 # Usage: slice-clean-remote.sh [--remote <name>] [--apply]
 #
 # Fetches the remote (default origin), then lists every remote branch that is fully merged into <remote>/<main>
-# (orchestration-config.json 'mainBranch', default main), except main itself. Report-only unless --apply is given. A branch
+# (config.json 'mainBranch', default main), except main itself. Report-only unless --apply is given. A branch
 # with no commits of its own counts as merged, so run it without --apply first. Local branches and worktrees are not touched.
 #
 # Examples:
@@ -35,7 +35,7 @@ push_url=$(git -C "$REPO" remote get-url --push "$remote")
 if [ "$fetch_url" != "$push_url" ]; then fail "$remote must have matching fetch and push URLs (fetch $fetch_url, push $push_url)"; fi
 
 main_tip=$(git -C "$REPO" rev-parse --verify -q "refs/remotes/$remote/$main")
-[ -n "$main_tip" ] || fail "the main branch '$main' does not exist on $remote (orchestration-config.json mainBranch)"
+[ -n "$main_tip" ] || fail "the main branch '$main' does not exist on $remote (config.json mainBranch)"
 
 # Never deleted: main, the remote's default branch, and any branch matching 'protectedBranches' in the config.
 protected=$'\n'"$main"$'\n'HEAD$'\n'

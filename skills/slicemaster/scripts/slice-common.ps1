@@ -3,7 +3,7 @@
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 
 # This kit lives in the slicemaster skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
-# and edits is in .orchestrator/ at the repo root (see Get-RepoRoot): orchestration-config.json,
+# and edits is in .orchestrator/ at the repo root (see Get-RepoRoot): config.json,
 # post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
 function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orchestrator' }
 $KickoffDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'kickoff'
@@ -42,14 +42,14 @@ function Get-CardTitle([string]$TaskFile) {
 }
 
 # Repo-specific values (task folder, branch) live in
-# .orchestrator/orchestration-config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
+# .orchestrator/config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
-    $configPath = Join-Path (Get-OrchestrationDir) 'orchestration-config.json'
+    $configPath = Join-Path (Get-OrchestrationDir) 'config.json'
     if (-not (Test-Path $configPath)) { Fail "config not found: $configPath" }
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
-    if (-not $config.PSObject.Properties['tasksDir']) { Fail "orchestration-config.json has no 'tasksDir'" }
+    if (-not $config.PSObject.Properties['tasksDir']) { Fail "config.json has no 'tasksDir'" }
     $config
 }
 
@@ -66,11 +66,11 @@ function Resolve-TaskFile([string]$Id, $Config) {
     $tasksDir = Join-Path $repo $Config.tasksDir
     $found = @(Get-ChildItem $tasksDir -Filter 'card-*.md' -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match "^card-0*$number - " })
-    if ($found.Count -ne 1) { Fail "expected one task file for '$Id' in $($Config.tasksDir) (orchestration-config.json), found $($found.Count)" }
+    if ($found.Count -ne 1) { Fail "expected one task file for '$Id' in $($Config.tasksDir) (config.json), found $($found.Count)" }
     $found[0].FullName
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in orchestration-config.json picks the backend: 'git-wt-ps1'
+# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-ps1'
 # (the default: git-wt-ps1-compat.ps1 over git-wt.ps1, plain git, which also runs post-worktree-create.ps1) or 'git-wt' (Worktrunk, which
 # runs whatever hooks its own config names). Both take git-wt's command line and print its JSON.
 function Invoke-GitWt([string[]]$Arguments) {
@@ -84,23 +84,23 @@ function Invoke-GitWt([string[]]$Arguments) {
             $configArgs = if (Test-Path $configFile) { @('--config', $configFile) } else { @() }
             & git-wt -C $repo @configArgs -y @Arguments
         }
-        default      { throw "orchestration-config.json 'worktree.backend' must be 'git-wt-ps1' or 'git-wt', not '$backend'" }
+        default      { throw "config.json 'worktree.backend' must be 'git-wt-ps1' or 'git-wt', not '$backend'" }
     }
     if ($LASTEXITCODE -ne 0) { throw "$backend $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
     $output
 }
 
-# The prefix of a Claude worker's branch: worktree.branchPrefix in orchestration-config.json, else 'worktree-'.
+# The prefix of a Claude worker's branch: worktree.branchPrefix in config.json, else 'worktree-'.
 function Get-BranchPrefix {
     $node = Get-ConfigValue (Get-Config) 'worktree'
     if ($node -and $node.PSObject.Properties['branchPrefix']) { $node.branchPrefix } else { 'worktree-' }
 }
 
-# Where a worker's worktree is: <worktree.baseDir>/<Name>. worktree.baseDir in orchestration-config.json is required, relative
+# Where a worker's worktree is: <worktree.baseDir>/<Name>. worktree.baseDir in config.json is required, relative
 # to the repo; {repo} is the repo folder name.
 function Get-WorktreePath([string]$Name) {
     $node = Get-ConfigValue (Get-Config) 'worktree'
-    if (-not $node -or -not $node.PSObject.Properties['baseDir']) { Fail "orchestration-config.json has no 'worktree.baseDir'" }
+    if (-not $node -or -not $node.PSObject.Properties['baseDir']) { Fail "config.json has no 'worktree.baseDir'" }
     $base = $node.baseDir.Replace('{repo}', [IO.Path]::GetFileName($repo))
     Join-Path ([IO.Path]::GetFullPath($base, $repo)) $Name
 }
@@ -254,7 +254,7 @@ function Invoke-Verb {
     exit 0
 }
 
-# KICKOFF.md, then the files for orchestration-config.json 'mode' (below), then the repo's own KICKOFF_CUSTOM.md at the end if
+# KICKOFF.md, then the files for config.json 'mode' (below), then the repo's own KICKOFF_CUSTOM.md at the end if
 # it has one.
 $KickoffModes = [ordered]@{
     MINIMAL         = @('REPORT_ON')
@@ -263,7 +263,7 @@ $KickoffModes = [ordered]@{
 }
 function Get-KickoffTemplate {
     $mode = Get-ConfigValue (Get-Config) 'mode'
-    if (-not $KickoffModes.Contains([string]$mode)) { Fail "orchestration-config.json 'mode' must be one of $($KickoffModes.Keys -join ', '), not '$mode'" }
+    if (-not $KickoffModes.Contains([string]$mode)) { Fail "config.json 'mode' must be one of $($KickoffModes.Keys -join ', '), not '$mode'" }
     $text = Get-Content (Join-Path $KickoffDir 'KICKOFF.md') -Raw
     foreach ($part in $KickoffModes[$mode]) { $text += Get-Content (Join-Path $KickoffDir "KICKOFF_$part.md") -Raw }
     $custom = Join-Path (Get-OrchestrationDir) 'KICKOFF_CUSTOM.md'
@@ -296,7 +296,7 @@ function Get-Prompt([string]$Title, [string]$Id, [string]$TaskPath, [string]$Nam
             if ($value -and $placeholder -notin $modeOnly) { Fail "KICKOFF.md has no $placeholder" }
             continue
         }
-        if (-not $value) { Fail "KICKOFF.md uses $placeholder but orchestration-config.json has no value for it" }
+        if (-not $value) { Fail "KICKOFF.md uses $placeholder but config.json has no value for it" }
         $prompt = $prompt.Replace($placeholder, $value)
     }
     $prompt
@@ -308,7 +308,7 @@ function Get-TaskPath {
     (Join-Path (Get-Config).tasksDir (Split-Path $sliceFile -Leaf)) -replace '\\', '/'
 }
 
-# The branch the worker merges into (orchestration-config.json 'mainBranch', default main).
+# The branch the worker merges into (config.json 'mainBranch', default main).
 function Get-MainBranch {
     $main = Get-ConfigValue (Get-Config) 'mainBranch'
     if ($main) { $main } else { 'main' }

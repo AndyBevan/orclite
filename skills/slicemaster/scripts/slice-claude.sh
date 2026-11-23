@@ -6,10 +6,10 @@
 #
 # The task is given by id: CARD-40, card-040 or 40 (the number is matched ignoring zero padding). The worker, its session,
 # its worktree and its branch are all named after the padded id (card-040). The prompt comes from ../kickoff and the
-# settings from .orchestrator/orchestration-config.json. The repo is the one that contains this script.
+# settings from .orchestrator/config.json. The repo is the one that contains this script.
 #
 #   start   Fill KICKOFF.md from the task and launch a worker in its own worktree. The model comes from a 'model-<name>'
-#           label on the task, else 'defaultWorkerModel' in orchestration-config.json, else nothing is passed (the user's
+#           label on the task, else 'defaultWorkerModel' in config.json, else nothing is passed (the user's
 #           default).
 #   attach  Open the worker's session. Interactive: for the user, not the orchestrator.
 #   logs    Print the worker's recent output.
@@ -96,7 +96,7 @@ task_model_label() {
 
 is_known_model() { [[ $1 =~ ^(haiku|sonnet|opus|fable|claude-[a-z0-9.-]+)$ ]]; }
 
-# The model the worker runs on: the task's label, else 'defaultWorkerModel' in orchestration-config.json, else nothing is
+# The model the worker runs on: the task's label, else 'defaultWorkerModel' in config.json, else nothing is
 # printed and the worker gets the user's default. An unrecognised value prints the reason and returns 1, so a typo cannot launch
 # a worker on the wrong model.
 worker_model() {
@@ -105,7 +105,7 @@ worker_model() {
     [ -n "$model" ] || model=$(cfg .defaultWorkerModel)
     [ -n "$model" ] || return 0
     if ! is_known_model "$model"; then
-        echo "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $SLICE_FILE or in 'defaultWorkerModel' in orchestration-config.json"
+        echo "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $SLICE_FILE or in 'defaultWorkerModel' in config.json"
         return 1
     fi
     printf '%s' "$model"

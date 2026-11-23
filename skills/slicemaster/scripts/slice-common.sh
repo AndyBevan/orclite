@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Shared by slice-claude.sh and slice-codex.sh: source it, do not run it. The sh twin of slice-common.ps1.
-# Needs bash 3.2 or later, git and jq (jq reads orchestration-config.json and the agents' JSON).
+# Needs bash 3.2 or later, git and jq (jq reads config.json and the agents' JSON).
 #
 # This kit lives in .claude/skills/slicemaster/ (scripts/ and kickoff/). What the repo owns and edits is in
-# .orchestrator/ at the repo root: orchestration-config.json, post-worktree-create.sh, pre-push-check.sh and
+# .orchestrator/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
 # KICKOFF_CUSTOM.md.
 #
 # Conventions: a function that can fail the whole run calls `fail`; a yes/no function returns 0 or 1; a function that
@@ -17,7 +17,7 @@ SLICE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SLICE_SCRIPTS_DIR/repo-root.sh"
 ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orchestrator"
 KICKOFF_DIR="$(dirname "$SLICE_SCRIPTS_DIR")/kickoff"
-CONFIG_FILE="$ORCHESTRATION_DIR/orchestration-config.json"
+CONFIG_FILE="$ORCHESTRATION_DIR/config.json"
 
 # `fail` must stop the whole script even when it runs inside $( ), where a plain `exit` only leaves the subshell: it
 # signals the main shell, which exits 1 from this trap.
@@ -83,13 +83,13 @@ card_title() {
     printf '%s: %s' "$id" "$title"
 }
 
-# --- orchestration-config.json (read with jq) -------------------------------------------------------------
+# --- config.json (read with jq) -------------------------------------------------------------
 # Repo-specific values (task folder, branch) live there, not in the md files. tasksDir, mode and worktree.baseDir are
 # required. mainBranch defaults to main. The other (conventionsFile) are needed only if KICKOFF.md use their placeholders.
 
 config_check() {
     [ -f "$CONFIG_FILE" ] || fail "config not found: $CONFIG_FILE"
-    jq -e 'type == "object" and has("tasksDir")' "$CONFIG_FILE" >/dev/null 2>&1 || fail "orchestration-config.json has no 'tasksDir'"
+    jq -e 'type == "object" and has("tasksDir")' "$CONFIG_FILE" >/dev/null 2>&1 || fail "config.json has no 'tasksDir'"
 }
 
 # The value of a jq path in the config (cfg .mode, cfg .worktree.baseDir), or nothing if it is not there.
@@ -109,11 +109,11 @@ resolve_task_file() {
     while IFS= read -r f; do
         if [[ ${f##*/} =~ $pattern ]]; then found+=("$f"); fi
     done < <(card_files)
-    [ ${#found[@]} -eq 1 ] || fail "expected one task file for '$id' in $(tasks_dir) (orchestration-config.json), found ${#found[@]}"
+    [ ${#found[@]} -eq 1 ] || fail "expected one task file for '$id' in $(tasks_dir) (config.json), found ${#found[@]}"
     printf '%s' "${found[0]}"
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in orchestration-config.json picks the backend: 'git-wt-sh'
+# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-sh'
 # (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'git-wt' (Worktrunk,
 # which runs whatever hooks its own config names). 'git-wt-ps1' is accepted as another name for the default, so a config
 # written for the PowerShell kit still works. Both take git-wt's command line and print its JSON.
@@ -136,7 +136,7 @@ invoke_git_wt() {
             rc=$?
             ;;
         *)
-            echo "orchestration-config.json 'worktree.backend' must be 'git-wt-sh' or 'git-wt', not '$backend'"
+            echo "config.json 'worktree.backend' must be 'git-wt-sh' or 'git-wt', not '$backend'"
             return 1
             ;;
     esac
@@ -144,19 +144,19 @@ invoke_git_wt() {
     printf '%s\n' "$out"
 }
 
-# The prefix of a Claude worker's branch: worktree.branchPrefix in orchestration-config.json, else 'worktree-'.
+# The prefix of a Claude worker's branch: worktree.branchPrefix in config.json, else 'worktree-'.
 branch_prefix() {
     local prefix
     prefix=$(cfg .worktree.branchPrefix)
     printf '%s' "${prefix:-worktree-}"
 }
 
-# Where a worker's worktree is: <worktree.baseDir>/<name>. worktree.baseDir in orchestration-config.json is required, relative
+# Where a worker's worktree is: <worktree.baseDir>/<name>. worktree.baseDir in config.json is required, relative
 # to the repo; {repo} is the repo folder name.
 worktree_path() {
     local base repo_name
     base=$(cfg .worktree.baseDir)
-    [ -n "$base" ] || fail "orchestration-config.json has no 'worktree.baseDir'"
+    [ -n "$base" ] || fail "config.json has no 'worktree.baseDir'"
     repo_name=$(basename "$REPO")
     base=${base//\{repo\}/$repo_name}
     printf '%s/%s' "$(normalize_path "$base" "$REPO")" "$1"
@@ -347,7 +347,7 @@ parse_args() {
     esac
 }
 
-# KICKOFF.md, then the files for orchestration-config.json 'mode' (below), then the repo's own KICKOFF_CUSTOM.md at the end if
+# KICKOFF.md, then the files for config.json 'mode' (below), then the repo's own KICKOFF_CUSTOM.md at the end if
 # it has one. Printed as it is, trailing newlines included.
 kickoff_template() {
     local mode parts part text piece custom
@@ -356,7 +356,7 @@ kickoff_template() {
         MINIMAL) parts=REPORT_ON ;;
         FULL_AUTO_LOCAL) parts='FULL_AUTO_LOCAL REPORT_ON' ;;
         NOREPORT) parts=REPORT_NONE ;;
-        *) fail "orchestration-config.json 'mode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
+        *) fail "config.json 'mode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
     esac
     read_file text "$KICKOFF_DIR/KICKOFF.md"
     for part in $parts; do
@@ -378,7 +378,7 @@ fill_placeholder() {
             return 0
             ;;
     esac
-    [ -n "$value" ] || fail "KICKOFF.md uses $placeholder but orchestration-config.json has no value for it"
+    [ -n "$value" ] || fail "KICKOFF.md uses $placeholder but config.json has no value for it"
     PROMPT=${PROMPT//"$placeholder"/$value}
 }
 
@@ -404,7 +404,7 @@ get_prompt() {
 # The path of the task file as the worker sees it, relative to the repo root.
 task_path() { printf '%s/%s' "$(tasks_dir)" "$(basename "$SLICE_FILE")"; }
 
-# The branch the worker merges into (orchestration-config.json 'mainBranch', default main).
+# The branch the worker merges into (config.json 'mainBranch', default main).
 main_branch() {
     local main
     main=$(cfg .mainBranch)

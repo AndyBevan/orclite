@@ -6,7 +6,7 @@
 # drafts are backlog/drafts.
 #
 # Both flavours of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orchestrator/
-# are written in (post-worktree-create and pre-push-check): sh (default) or ps1. The orchestration-config.json is the same.
+# are written in (post-worktree-create and pre-push-check): sh (default) or ps1. The config.json is the same.
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 templates="$dir/../templates"
@@ -38,7 +38,7 @@ parse_args() {
 # Copies the repo's own files from the templates into .orchestrator/, leaving any file that is already there.
 copy_templates() {
     local file dest
-    for file in orchestration-config.json "post-worktree-create.$flavor" "pre-push-check.$flavor"; do
+    for file in config.json "post-worktree-create.$flavor" "pre-push-check.$flavor"; do
         dest="$target/.orchestrator/$file"
         if [ -e "$dest" ]; then echo "skip  .orchestrator/$file (exists)"; continue; fi
         mkdir -p "$(dirname "$dest")"
@@ -70,4 +70,4 @@ parse_args "$@"
 if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'; fi
 copy_templates
 init_backlog
-echo "Done. Edit .orchestrator/orchestration-config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$flavor for this repo."
+echo "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$flavor for this repo."

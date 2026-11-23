@@ -6,10 +6,10 @@
     The task is given by id: CARD-40, card-040 or 40 (the number is matched ignoring zero padding). The worker,
     its session, its worktree and its branch are all named after the padded id (card-040), which also keeps
     paths under the Windows length limit. The prompt comes from ../kickoff and the settings from
-    .orchestrator/orchestration-config.json. The repo is the one that contains this script.
+    .orchestrator/config.json. The repo is the one that contains this script.
 
       start   Fill KICKOFF.md from the task and launch a worker in its own worktree. The model comes from a
-              'model-<name>' label on the task, else 'defaultWorkerModel' in orchestration-config.json, else nothing
+              'model-<name>' label on the task, else 'defaultWorkerModel' in config.json, else nothing
               is passed (the user's default).
       attach  Open the worker's session. Interactive: for the user, not the orchestrator.
       logs    Print the worker's recent output.
@@ -100,7 +100,7 @@ function Get-CallerSessionName {
 }
 
 # The model the worker runs on. A task can name one with a label, 'model-sonnet'.
-# Without one, orchestration-config.json may set 'defaultWorkerModel'. Without either, no model is passed and the worker
+# Without one, config.json may set 'defaultWorkerModel'. Without either, no model is passed and the worker
 # gets the user's default. Returns $null for "pass nothing". An unrecognised value fails here, so a typo cannot
 # launch a worker on the wrong model.
 function Get-WorkerModel([string]$TaskFile, $Config) {
@@ -113,7 +113,7 @@ function Get-WorkerModel([string]$TaskFile, $Config) {
     if (-not $model) { return $null }
     if ($model -notmatch '^(haiku|sonnet|opus|fable|claude-[a-z0-9.-]+)$') {
         # throw, not Fail: this runs after the worktree exists, and Start-Worker's catch removes the half-made worker.
-        throw "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $TaskFile or in 'defaultWorkerModel' in orchestration-config.json"
+        throw "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $TaskFile or in 'defaultWorkerModel' in config.json"
     }
     $model
 }

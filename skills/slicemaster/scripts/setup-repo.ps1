@@ -4,7 +4,7 @@
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 #
 # Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orchestrator/
-# are written in (post-worktree-create and pre-push-check): ps1 (default) or sh. The orchestration-config.json is the same.
+# are written in (post-worktree-create and pre-push-check): ps1 (default) or sh. The config.json is the same.
 param(
     [string]$Target = (git rev-parse --show-toplevel 2>$null),
     [string]$ProjectName,
@@ -19,7 +19,7 @@ $PSNativeCommandArgumentPassing = 'Standard'
 $templates = Join-Path $PSScriptRoot '../templates'
 if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
 
-foreach ($file in 'orchestration-config.json', "post-worktree-create.$Flavor", "pre-push-check.$Flavor") {
+foreach ($file in 'config.json', "post-worktree-create.$Flavor", "pre-push-check.$Flavor") {
     $dest = Join-Path $Target ".orchestrator/$file"
     if (Test-Path $dest) { Write-Host "skip  .orchestrator/$file (exists)"; continue }
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
@@ -45,4 +45,4 @@ if (Test-Path $config) {
     }
     finally { Pop-Location }
 }
-Write-Host "Done. Edit .orchestrator/orchestration-config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$Flavor for this repo."
+Write-Host "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/post-worktree-create.$Flavor for this repo."

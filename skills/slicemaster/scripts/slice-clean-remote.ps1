@@ -3,7 +3,7 @@
     List the remote branches already merged into the main branch, and with -Apply delete them.
 
 .DESCRIPTION
-    Fetches the remote, then lists every remote branch that is fully merged into <remote>/<main> (orchestration-config.json
+    Fetches the remote, then lists every remote branch that is fully merged into <remote>/<main> (config.json
     'mainBranch', default main), except main itself. Report-only unless -Apply is given. A branch with no commits of its
     own counts as merged, so run it without -Apply first. Local branches and worktrees are not touched.
 
@@ -34,7 +34,7 @@ $pushUrl = git -C $repo remote get-url --push $Remote
 if ($fetchUrl -ne $pushUrl) { Fail "$Remote must have matching fetch and push URLs (fetch $fetchUrl, push $pushUrl)" }
 
 $mainTip = git -C $repo rev-parse --verify -q "refs/remotes/$Remote/$main"
-if (-not $mainTip) { Fail "the main branch '$main' does not exist on $Remote (orchestration-config.json mainBranch)" }
+if (-not $mainTip) { Fail "the main branch '$main' does not exist on $Remote (config.json mainBranch)" }
 
 # Never deleted: main, the remote's default branch, and any branch matching 'protectedBranches' in the config.
 $protected = @($main, 'HEAD')
