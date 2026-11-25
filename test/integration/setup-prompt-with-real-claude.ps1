@@ -70,7 +70,7 @@ Write-Host "---- agent said ----`n$out`n--------------------"
 $cfgPath = Join-Path $repo '.orchestrator/config.json'
 $cfg = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw | ConvertFrom-Json }
 $results = [ordered]@{
-    'skills in .claude/skills'     = (Test-Path "$repo/.claude/skills/slicemaster/SKILL.md") -and (Test-Path "$repo/.claude/skills/card-new/SKILL.md") -and (Test-Path "$repo/.claude/skills/backlog/SKILL.md")
+    'skills in .claude/skills'     = (Test-Path "$repo/.claude/skills/card-wrangler/SKILL.md") -and (Test-Path "$repo/.claude/skills/card-new/SKILL.md") -and (Test-Path "$repo/.claude/skills/backlog/SKILL.md")
     'no .agents copy'              = -not (Test-Path "$repo/.agents")
     'setup-repo ran (config.yml)'  = Test-Path "$repo/backlog/config.yml"
     'hooks in .orchestrator/hooks' = (Test-Path "$repo/.orchestrator/hooks/post-worktree-create.ps1") -and (Test-Path "$repo/.orchestrator/hooks/pre-push-check.ps1")

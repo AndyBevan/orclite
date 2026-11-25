@@ -2,7 +2,7 @@
 # Shared by slice-claude.sh and slice-codex.sh: source it, do not run it. The sh twin of slice-common.ps1.
 # Needs bash 3.2 or later, git and jq (jq reads config.json and the agents' JSON).
 #
-# This kit lives in .claude/skills/slicemaster/ (scripts/ and kickoff/). What the repo owns and edits is in
+# This kit lives in .claude/skills/card-wrangler/ (scripts/ and kickoff/). What the repo owns and edits is in
 # .orchestrator/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
 # KICKOFF_CUSTOM.md.
 #

@@ -157,7 +157,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
 
         # Last: it leaves a half-deleted worktree.
         It 'clean keeps the branch when the worktree cannot be removed' -Skip:(-not $canLock) {
-            $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/slicemaster/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
+            $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/card-wrangler/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
             try { $r = Invoke-Slice 'clean' }
             finally { $lock.Dispose() }
             Remove-Item $wt -Recurse -Force -ErrorAction SilentlyContinue
@@ -216,7 +216,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             Set-CardDone
             $wt = Get-ClaudeWorktree
             git -C $wt status --short | Out-Null   # refresh its index first: git cannot hash a locked file it has not checked yet
-            $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/slicemaster/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
+            $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/card-wrangler/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
             try { $r = Invoke-SliceClaude 'clean' }
             finally { $lock.Dispose() }
             $r.Text | Should -Match 'could not be removed' -Because ($r.Text + (Get-ClaudeLog))

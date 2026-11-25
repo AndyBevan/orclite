@@ -16,7 +16,7 @@
 2. Then set the repo up, once ([After installing](#after-installing)). Use `.agents/skills/` instead of `.claude/skills/` if you only use Codex:
 
    ```
-   pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1
+   pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1
    ```
 
 `slice.ps1` and `card-new.ps1` stop with this same instruction if you skip step 2.
@@ -94,7 +94,7 @@ To stay on a pinned version, run the pinned `add` again with the new tag.
 ### Remove
 
 ```
-npx skills remove backlog card-new slicemaster
+npx skills remove backlog card-new card-wrangler
 ```
 
 ## Download or clone
@@ -121,10 +121,10 @@ To update, copy the new release over the old folders.
 Run this in your repo (use `.agents/skills/` if you only use Codex):
 
 ```
-pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1
+pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1
 ```
 
-With bash instead of PowerShell (and `jq`), run `bash .claude/skills/slicemaster/scripts/setup-repo.sh`. Add `-Flavor sh` (or `--flavor ps1`
+With bash instead of PowerShell (and `jq`), run `bash .claude/skills/card-wrangler/scripts/setup-repo.sh`. Add `-Flavor sh` (or `--flavor ps1`
 for the sh script) to choose which flavour of the repo's own hook scripts in `.orchestrator/hooks/` is created.
 
 Then edit `.orchestrator/config.json` and `.orchestrator/hooks/post-worktree-create.ps1` for your repo (see Configuration in the [README](README.md)), and commit.

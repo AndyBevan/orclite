@@ -1,5 +1,5 @@
 ---
-name: slicemaster
+name: card-wrangler
 description: Orchestrator only. Start a background worker on a card, e.g. "start CARD-7", or check on, read the logs of, stop or clean up a card worker. Use when asked to start, kick off or run a card.
 metadata:
   version: "0.1.0"
@@ -57,7 +57,7 @@ A worker is only removed when its card is marked Done on the main branch.
 ## Commands
 
 Run from the repo root. The scripts are in `<skill>/scripts/`, where `<skill>` is this skill's folder:
-`.claude/skills/slicemaster` for Claude, `.agents/skills/slicemaster` for Codex. Both flavours are installed: use the column
+`.claude/skills/card-wrangler` for Claude, `.agents/skills/card-wrangler` for Codex. Both flavours are installed: use the column
 for the shell you have (run the ps ones with `pwsh`). The rest of this skill calls them `slice <verb>` and `slice-clean-remote`.
 
 | Command | sh | ps |

@@ -14,11 +14,11 @@ Three skills do the work:
 
 1. **`card-new`**: write a card.
 2. **`backlog`**: keep cards in [Backlog.md](https://github.com/MrLesk/Backlog.md) and manage them.
-3. **`slicemaster`**: start an agent on a card in an isolated git worktree, running your repo's own setup script first.
+3. **`card-wrangler`**: start an agent on a card in an isolated git worktree, running your repo's own setup script first.
 
 ## How it works
 
-You describe a *slice*, a piece of work to give an agent, as a card. `slicemaster` runs the card as a background worker in its own git worktree and branch.
+You describe a piece of work to give an agent as a card. `card-wrangler` runs the card as a background worker in its own git worktree and branch.
 
 Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs your setup script, and launches an agent with the card and a standard prompt. You can `attach`, read the `logs`, `stop` or `resume` it. When it is merged, `done` removes the worktree, branch and session.
 
@@ -43,7 +43,7 @@ Set up orclite in this git repo.
 
 1. Ask me which agent I use: Claude Code, Codex, or both.
 2. Install the skills: `npx skills add AndyBevan/orclite -a claude-code --copy -y`. For Codex use `-a codex` instead, and for both give both flags.
-3. Run `pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
+3. Run `pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
 4. Configure `.orchestrator/config.json`:
    - Ask me for the repo's conventions file, AGENTS.md or CLAUDE.md, and set `conventionsFile` to it.
    - Ask me for the mode and set `mode` to it:

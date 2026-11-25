@@ -10,7 +10,7 @@
 # from Windows. $global:KitFlavor is a namespaced global on purpose: a test file must not clobber a script's own variables.
 
 $global:KitRoot = Split-Path $PSScriptRoot -Parent
-$global:SliceScripts = '.claude/skills/slicemaster/scripts'
+$global:SliceScripts = '.claude/skills/card-wrangler/scripts'
 $global:KitFlavor = if ($env:KIT_FLAVOR) { $env:KIT_FLAVOR } else { 'ps1' }
 $global:ApplyFlag = if ($KitFlavor -eq 'sh') { '--apply' } else { '-Apply' }
 
@@ -93,7 +93,7 @@ function Install-Kit {
     $dest = Join-Path $KitTest.Repo '.claude/skills'
     New-Item -ItemType Directory $dest -Force | Out-Null
     Copy-Item (Join-Path $KitRoot 'skills/*') $dest -Recurse
-    $setup = Join-Path $dest 'slicemaster/scripts/setup-repo'
+    $setup = Join-Path $dest 'card-wrangler/scripts/setup-repo'
     if ($KitFlavor -eq 'sh') { & bash "$setup.sh" --target $KitTest.Repo --flavor sh | Out-Null }
     else { & pwsh -NoProfile -File "$setup.ps1" -Target $KitTest.Repo | Out-Null }
     $LASTEXITCODE -eq 0

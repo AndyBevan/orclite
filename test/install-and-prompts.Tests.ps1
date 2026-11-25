@@ -26,7 +26,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
 
         It 'the skills carry the scripts of both flavours' {
             foreach ($ext in 'ps1', 'sh') {
-                Test-Path ".claude/skills/slicemaster/scripts/slice.$ext" | Should -BeTrue -Because $ext
+                Test-Path ".claude/skills/card-wrangler/scripts/slice.$ext" | Should -BeTrue -Because $ext
                 Test-Path ".claude/skills/card-new/card-new.$ext" | Should -BeTrue -Because $ext
             }
         }
@@ -34,12 +34,12 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
             Get-ChildItem .orchestrator/hooks -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
         }
         It 'installs the scripts of the chosen flavour' {
-            Test-Path ".claude/skills/slicemaster/scripts/slice.$KitFlavor" | Should -BeTrue
+            Test-Path ".claude/skills/card-wrangler/scripts/slice.$KitFlavor" | Should -BeTrue
             Test-Path ".claude/skills/card-new/card-new.$KitFlavor" | Should -BeTrue
             Test-Path ".orchestrator/hooks/post-worktree-create.$KitFlavor" | Should -BeTrue
         }
         It 'the docs show the commands of both flavours, so the same files work for either' {
-            $skill = Get-Content .claude/skills/slicemaster/SKILL.md -Raw
+            $skill = Get-Content .claude/skills/card-wrangler/SKILL.md -Raw
             $skill | Should -Match 'slice\.ps1'
             $skill | Should -Match 'slice\.sh'
             (Get-Content .claude/skills/card-new/SKILL.md -Raw) | Should -Match 'card-new\.sh'
@@ -81,7 +81,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
         }
 
         It 'a missing kickoff file fails the start and names the file' {
-            $file = Join-Path $KitTest.Repo '.claude/skills/slicemaster/kickoff/KICKOFF.md'
+            $file = Join-Path $KitTest.Repo '.claude/skills/card-wrangler/kickoff/KICKOFF.md'
             $saved = Get-Content $file -Raw
             Remove-Item $file
             try { $r = Invoke-Slice 'start', 'CARD-001', '-DryRun' }

@@ -12,8 +12,8 @@ BeforeAll {
     }
     # Runs setup-repo (from the kit's skills/, or from $Skills) on a folder. Returns its exit code and what it printed.
     function Invoke-SetupRepo([string]$Target, [string[]]$SetupArgs = @(), [string]$Skills = (Join-Path $KitRoot 'skills')) {
-        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $Skills 'slicemaster/scripts/setup-repo.sh') --target $Target @SetupArgs 2>&1 | Out-String }
-               else { & pwsh -NoProfile -File (Join-Path $Skills 'slicemaster/scripts/setup-repo.ps1') -Target $Target @SetupArgs 2>&1 | Out-String }
+        $out = if ($KitFlavor -eq 'sh') { & bash (Join-Path $Skills 'card-wrangler/scripts/setup-repo.sh') --target $Target @SetupArgs 2>&1 | Out-String }
+               else { & pwsh -NoProfile -File (Join-Path $Skills 'card-wrangler/scripts/setup-repo.ps1') -Target $Target @SetupArgs 2>&1 | Out-String }
         [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
     }
     # Runs setup-repo on a new git repo and returns the folder, the exit code and what it printed.
@@ -124,7 +124,7 @@ Describe "setup-repo [$env:KIT_FLAVOR]" {
     It 'fails when backlog-config.yml is missing from the templates' -Skip:($KitFlavor -ne 'sh') {
         $copy = Join-Path $KitTest.Root 'skills-copy'
         Copy-Item (Join-Path $KitRoot 'skills') $copy -Recurse
-        Remove-Item (Join-Path $copy 'slicemaster/templates/backlog-config.yml')
+        Remove-Item (Join-Path $copy 'card-wrangler/templates/backlog-config.yml')
         $dir = Join-Path $KitTest.Root 'install-nocfg'
         New-Item -ItemType Directory $dir | Out-Null
         git -C $dir init -q -b main
