@@ -15,9 +15,9 @@
     The scratch run is deleted at the end unless -Keep is given. -Keep also leaves it behind when a step fails.
 
 .EXAMPLE
-    pwsh test/integration/real-claude-smoke.ps1 -Root C:\scratch
-    pwsh test/integration/real-claude-smoke.ps1 -Root C:\scratch -Keep
-    pwsh test/integration/real-claude-smoke.ps1 -Root C:\scratch -DryRun
+    pwsh test/integration/worker-lifecycle-with-real-claude.ps1 -Root C:\scratch
+    pwsh test/integration/worker-lifecycle-with-real-claude.ps1 -Root C:\scratch -Keep
+    pwsh test/integration/worker-lifecycle-with-real-claude.ps1 -Root C:\scratch -DryRun
 #>
 #requires -Version 7.3
 param(

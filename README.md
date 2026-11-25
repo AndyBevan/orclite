@@ -8,6 +8,20 @@ Sometimes you want an enterprise grade software factory, integrated with SaaS ti
 
 Cards in, finished branches out: start a card and a background agent (Claude or Codex) builds it in its own git worktree and branch, while you carry on.
 
+## Key components
+
+Three skills do the work:
+
+1. **`card-new`**: write a card.
+2. **`backlog`**: keep cards in [Backlog.md](https://github.com/MrLesk/Backlog.md) and manage them.
+3. **`slicemaster`**: start an agent on a card in an isolated git worktree, running your repo's own setup script first.
+
+## How it works
+
+You describe a *slice*, a piece of work to give an agent, as a card. `slicemaster` runs the card as a background worker in its own git worktree and branch.
+
+Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs your setup script, and launches an agent with the card and a standard prompt. You can `attach`, read the `logs`, `stop` or `resume` it. When it is merged, `done` removes the worktree, branch and session.
+
 ## Requirements
 
 `git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI, plus one of:
@@ -21,11 +35,33 @@ The skills carry both flavours of every script, and the two behave the same and 
 
 ## Quick start
 
-TODO
+For the install options in full, see [INSTALL.md](INSTALL.md). Or just paste this into a new agent session in your repo:
 
-## How it works
+<!-- setup-prompt:start -->
+````text
+Set up orchestrator-lite in this git repo.
 
-Cards are [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks. "start CARD-7" makes a worktree and branch, runs your setup script, and launches an agent with the card and a standard prompt. You can `attach`, read the `logs`, `stop` or `resume` it. When it is merged, `done` removes the worktree, branch and session. Three skills do the work: `backlog` (read and update cards), `card-new` (create one) and `slicemaster` (run the workers).
+1. Ask me which agent I use: Claude Code, Codex, or both.
+2. Install the skills: `npx skills add AndyBevan/orchestrator-lite -a claude-code --copy -y`. For Codex use `-a codex` instead, and for both give both flags.
+3. Run `pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
+4. Configure `.orchestrator/config.json`:
+   - Ask me for the repo's conventions file, AGENTS.md or CLAUDE.md, and set `conventionsFile` to it.
+   - Ask me for the mode and set `mode` to it:
+     - MINIMAL: the worker builds the card and reports back when done (no merge or scripts executed on complete).
+     - FULL_AUTO_LOCAL: the worker also runs the checks (pre-push-check) and a code review, then merges to the main branch and pushes.
+     - NOREPORT: the worker builds the card and finishes without sending a report.
+5. Set up `.orchestrator/hooks/post-worktree-create.ps1`:
+   - Ask me whether a new worktree needs setup, such as copying a .env or installing dependencies.
+   - If it does, add that to the file.
+6. Tell me what you did.
+````
+<!-- setup-prompt:end -->
+
+Then, in your agent session:
+
+1. Make a card: ask Claude "create a card for X" (the `card-new` skill).
+2. Start a worker on it: tell Claude "start an agent on CARD-001".
+3. When the card is merged, clean up: `slice.ps1 done CARD-001` removes the worktree, branch and session.
 
 ## Configuration
 
