@@ -10,7 +10,7 @@
 1. In your git repo, install the skills (below, or [Download or clone](#download-or-clone) for no Node):
 
    ```
-   npx skills add AndyBevan/orchestrator-lite -a claude-code --copy -y
+   npx skills add AndyBevan/orclite -a claude-code --copy -y
    ```
 
 2. Then set the repo up, once ([After installing](#after-installing)). Use `.agents/skills/` instead of `.claude/skills/` if you only use Codex:
@@ -28,7 +28,7 @@
 In your git repo, install the skills with [`npx skills`](https://github.com/vercel-labs/skills):
 
 ```
-npx skills add AndyBevan/orchestrator-lite -a claude-code --copy -y
+npx skills add AndyBevan/orclite -a claude-code --copy -y
 ```
 
 This installs for Claude Code only, into `.claude/skills/`. Name the agent with `-a`: for Codex use `-a codex` (it reads `.agents/skills/`), or give both, `-a claude-code -a codex`.
@@ -39,13 +39,13 @@ Full examples, run in your repo:
 
 ```
 # Claude Code only
-npx skills add AndyBevan/orchestrator-lite -a claude-code --copy -y
+npx skills add AndyBevan/orclite -a claude-code --copy -y
 
 # Codex only
-npx skills add AndyBevan/orchestrator-lite -a codex --copy -y
+npx skills add AndyBevan/orclite -a codex --copy -y
 
 # Both
-npx skills add AndyBevan/orchestrator-lite -a claude-code -a codex --copy -y
+npx skills add AndyBevan/orclite -a claude-code -a codex --copy -y
 ```
 
 ### Over SSH (private repo, or no HTTPS login)
@@ -53,7 +53,7 @@ npx skills add AndyBevan/orchestrator-lite -a claude-code -a codex --copy -y
 `owner/repo` clones over HTTPS, which can pop up a Git Credential Manager login. Use the SSH URL instead:
 
 ```
-npx skills add git@github.com:AndyBevan/orchestrator-lite.git -a claude-code --copy -y
+npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
 ```
 
 `npx skills` clones into a temp folder, so it does not see a per-folder SSH key set with `core.sshCommand` (for example through an `includeIf` in your `.gitconfig`). It fails with `Permission denied (publickey)`. Pass the key through for this one command by reading it from the repo you are in.
@@ -62,13 +62,13 @@ PowerShell (the variable lasts only for this window):
 
 ```
 $env:GIT_SSH_COMMAND = git config core.sshCommand
-npx skills add git@github.com:AndyBevan/orchestrator-lite.git -a claude-code --copy -y
+npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
 ```
 
 bash:
 
 ```
-GIT_SSH_COMMAND="$(git config core.sshCommand)" npx skills add git@github.com:AndyBevan/orchestrator-lite.git -a claude-code --copy -y
+GIT_SSH_COMMAND="$(git config core.sshCommand)" npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
 ```
 
 If you have no `core.sshCommand`, set `GIT_SSH_COMMAND` to `ssh -i <path-to-your-key>` instead.
@@ -80,7 +80,7 @@ To see what is available first, add `--list` and leave off `-y`. To install only
 Install from a release tag:
 
 ```
-npx skills add https://github.com/AndyBevan/orchestrator-lite/tree/v1.0.0 -a claude-code --copy -y
+npx skills add https://github.com/AndyBevan/orclite/tree/v1.0.0 -a claude-code --copy -y
 ```
 
 ### Update

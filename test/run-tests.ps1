@@ -62,7 +62,7 @@ function Invoke-InWsl {
     # comment because PowerShell adds a CRLF after piped text.
     $script = @'
 set -e
-dest=~/orchestrator-lite-test
+dest=~/orclite-test
 rm -rf "$dest" && mkdir -p "$dest"
 cd "$SRC" && cp -r skills eng test "$dest"/
 cd "$dest"

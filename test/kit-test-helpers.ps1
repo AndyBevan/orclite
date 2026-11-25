@@ -61,7 +61,7 @@ function Test-SamePath([string]$A, [string]$B) {
 # A new scratch repo with one empty commit, the fake agents first on PATH, and the current folder set to it. The kit is
 # not installed yet (see Install-Kit).
 function New-ScratchRepo {
-    $root = Join-Path ([IO.Path]::GetTempPath()) "orchestrator-lite-test-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+    $root = Join-Path ([IO.Path]::GetTempPath()) "orclite-test-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
     $global:KitTest = @{
         Root         = $root
         Repo         = Join-Path $root 'repo'

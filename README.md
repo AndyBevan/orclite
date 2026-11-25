@@ -1,10 +1,10 @@
-# orchestrator-lite
+# orclite
 
 **[Install](INSTALL.md)**
 
 A very light-weight approach to managing agents from cards to increase your velocity. 
 
-Sometimes you want an enterprise grade software factory, integrated with SaaS ticketing systems and cloud infrastructure. Other times you just want some simple light scripts that let you split up work and spin up agents really easily, quickly and cheaply. When you want the latter, you want orchestrator-lite. (If you want a bunch of musicians on a diet, you're in the wrong place.)
+Sometimes you want an enterprise grade software factory, integrated with SaaS ticketing systems and cloud infrastructure. Other times you just want some simple light scripts that let you split up work and spin up agents really easily, quickly and cheaply. When you want the latter, you want orclite ("orc" is short for orchestrator). (If you want a bunch of musicians on a diet, you're in the wrong place.)
 
 Cards in, finished branches out: start a card and a background agent (Claude or Codex) builds it in its own git worktree and branch, while you carry on.
 
@@ -39,10 +39,10 @@ For the install options in full, see [INSTALL.md](INSTALL.md). Or just paste thi
 
 <!-- setup-prompt:start -->
 ````text
-Set up orchestrator-lite in this git repo.
+Set up orclite in this git repo.
 
 1. Ask me which agent I use: Claude Code, Codex, or both.
-2. Install the skills: `npx skills add AndyBevan/orchestrator-lite -a claude-code --copy -y`. For Codex use `-a codex` instead, and for both give both flags.
+2. Install the skills: `npx skills add AndyBevan/orclite -a claude-code --copy -y`. For Codex use `-a codex` instead, and for both give both flags.
 3. Run `pwsh .claude/skills/slicemaster/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
 4. Configure `.orchestrator/config.json`:
    - Ask me for the repo's conventions file, AGENTS.md or CLAUDE.md, and set `conventionsFile` to it.
