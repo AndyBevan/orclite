@@ -1,9 +1,9 @@
-# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orclite/
+# Sets a repo up to use orclite, after the skills are installed (for example with `npx skills add`): creates .orclite/
 # from the templates and sets up Backlog.md. Existing files are left alone.
 # Usage: pwsh <skill>/scripts/setup-repo.ps1 [-Target <repo>] [-ProjectName name] [-Flavor ps1|sh]      (Target defaults to the current repo)
 # Needs the `backlog` CLI on PATH. Statuses are To Do / In Progress / Done; ids are CARD-001; drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orclite/hooks/
+# Both flavors of the scripts are installed with the skills. -Flavor says which one the repo's own hooks in .orclite/hooks/
 # are written in (post-worktree-create and pre-push-check): ps1 (default) or sh. The config.json is the same.
 param(
     [string]$Target = (git rev-parse --show-toplevel 2>$null),

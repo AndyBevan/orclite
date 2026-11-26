@@ -26,11 +26,11 @@ Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs you
 
 `git`, the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, and the `claude` or `codex` CLI, plus one of:
 
-- **PowerShell flavour:** `pwsh` 7.3 or later (Windows, Linux, macOS).
-- **sh flavour:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
+- **PowerShell flavor:** `pwsh` 7.3 or later (Windows, Linux, macOS).
+- **sh flavor:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
 
-The skills carry both flavours of every script, and the two behave the same and are tested by the same suite. Setup
-(`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavour of the repo's own hook scripts in
+The skills carry both flavors of every script, and the two behave the same and are tested by the same suite. Setup
+(`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavor of the repo's own hook scripts in
 `.orclite/` it creates.
 
 ## Quick start

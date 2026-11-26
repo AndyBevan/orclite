@@ -9,7 +9,7 @@ metadata:
 
 You are the orchestrator. This skill launches workers and handles their reports.
 Cards are Backlog.md tasks; the task folder is `tasksDir` in
-`.orclite/config.json`, which `wrangle` reads itself. The commands for each flavour are under [Commands](#commands) at the end.
+`.orclite/config.json`, which `wrangle` reads itself. The commands for each flavor are under [Commands](#commands) at the end.
 
 ## Start a card
 
@@ -57,7 +57,7 @@ A worker is only removed when its card is marked Done on the main branch.
 ## Commands
 
 Run from the repo root. The scripts are in `<skill>/scripts/`, where `<skill>` is this skill's folder:
-`.claude/skills/card-wrangler` for Claude, `.agents/skills/card-wrangler` for Codex. Both flavours are installed: use the column
+`.claude/skills/card-wrangler` for Claude, `.agents/skills/card-wrangler` for Codex. Both flavors are installed: use the column
 for the shell you have (run the ps ones with `pwsh`). The rest of this skill calls them `wrangle <verb>` and `wrangle-clean-remote`.
 
 | Command | sh | ps |

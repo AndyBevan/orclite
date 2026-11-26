@@ -1,21 +1,21 @@
-# Shared by the *.Tests.ps1 files: dot-source it in BeforeAll. Each test file installs the kit into its own scratch
+# Shared by the *.Tests.ps1 files: dot-source it in BeforeAll. Each test file installs orclite into its own scratch
 # git repo (under the temp folder, deleted in AfterAll) and runs the launcher scripts there against the fake claude and
 # codex in test/fixtures (fakebin: .cmd files for Windows; fakebin-sh: shell scripts for Linux), so worktrees, hooks and
 # cleanup are real but no agent runs.
-# State is in $global:KitTest (Pester runs each test file in its own scope, so a plain variable would not be shared).
+# State is in $global:OrcliteTest (Pester runs each test file in its own scope, so a plain variable would not be shared).
 #
-# One set of tests runs against either flavour of the kit's scripts: $env:KIT_FLAVOR is 'ps1' (the default) or 'sh'. The
-# tests are written for the ps1 flavour (script names ending .ps1, arguments like -DryRun); for sh, Invoke-Script maps those
-# to the .sh script and --dry-run. The sh flavour needs bash, jq and a Linux (or macOS) host: run-tests.ps1 runs it in WSL
-# from Windows. $global:KitFlavor is a namespaced global on purpose: a test file must not clobber a script's own variables.
+# One set of tests runs against either flavor of orclite's scripts: $env:ORCLITE_FLAVOR is 'ps1' (the default) or 'sh'. The
+# tests are written for the ps1 flavor (script names ending .ps1, arguments like -DryRun); for sh, Invoke-Script maps those
+# to the .sh script and --dry-run. The sh flavor needs bash, jq and a Linux (or macOS) host: run-tests.ps1 runs it in WSL
+# from Windows. $global:OrcliteFlavor is a namespaced global on purpose: a test file must not clobber a script's own variables.
 
-$global:KitRoot = Split-Path $PSScriptRoot -Parent
+$global:OrcliteRoot = Split-Path $PSScriptRoot -Parent
 $global:WrangleScripts = '.claude/skills/card-wrangler/scripts'
-$global:KitFlavor = if ($env:KIT_FLAVOR) { $env:KIT_FLAVOR } else { 'ps1' }
-$global:ApplyFlag = if ($KitFlavor -eq 'sh') { '--apply' } else { '-Apply' }
+$global:OrcliteFlavor = if ($env:ORCLITE_FLAVOR) { $env:ORCLITE_FLAVOR } else { 'ps1' }
+$global:ApplyFlag = if ($OrcliteFlavor -eq 'sh') { '--apply' } else { '-Apply' }
 
 # A hook for the tests: records what it was given, in the worktree.
-$global:RecordingHook = if ($KitFlavor -eq 'sh') {
+$global:RecordingHook = if ($OrcliteFlavor -eq 'sh') {
     @'
 worktree=$(pwd)
 main=$(git worktree list --porcelain | head -n 1 | sed 's/^worktree //')
@@ -29,20 +29,20 @@ $main = (git worktree list --porcelain | Select-Object -First 1) -replace '^work
 '@
 }
 
-# The tests name scripts and arguments the PowerShell way; for the sh flavour: x.ps1 -> x.sh, git-wt-ps1-compat.ps1 ->
+# The tests name scripts and arguments the PowerShell way; for the sh flavor: x.ps1 -> x.sh, git-wt-ps1-compat.ps1 ->
 # git-wt-sh-compat.sh, -DryRun -> --dry-run (but not a one-letter option such as -C).
 function ConvertTo-FlavorScript([string]$Script) {
-    if ($KitFlavor -ne 'sh') { return $Script }
+    if ($OrcliteFlavor -ne 'sh') { return $Script }
     $Script -replace '-ps1-compat\.ps1$', '-sh-compat.sh' -replace '\.ps1$', '.sh'
 }
 
 function ConvertTo-FlavorArg([string]$Arg) {
-    if ($KitFlavor -ne 'sh' -or $Arg -notmatch '^-([A-Z][A-Za-z]+)$') { return $Arg }
+    if ($OrcliteFlavor -ne 'sh' -or $Arg -notmatch '^-([A-Z][A-Za-z]+)$') { return $Arg }
     '--' + ([regex]::Replace($Matches[1], '(?<!^)([A-Z])', '-$1')).ToLower()
 }
 
 function Invoke-Script([string]$Script, [string[]]$ScriptArgs = @()) {
-    $out = if ($KitFlavor -eq 'sh') {
+    $out = if ($OrcliteFlavor -eq 'sh') {
         $converted = @($ScriptArgs | ForEach-Object { ConvertTo-FlavorArg $_ })
         & bash (ConvertTo-FlavorScript $Script) @converted 2>&1 | Out-String
     }
@@ -58,65 +58,65 @@ function Test-SamePath([string]$A, [string]$B) {
     [IO.Path]::GetFullPath($A).TrimEnd($trim) -ieq [IO.Path]::GetFullPath($B).TrimEnd($trim)
 }
 
-# A new scratch repo with one empty commit, the fake agents first on PATH, and the current folder set to it. The kit is
-# not installed yet (see Install-Kit).
+# A new scratch repo with one empty commit, the fake agents first on PATH, and the current folder set to it. Orclite is
+# not installed yet (see Install-Orclite).
 function New-ScratchRepo {
     $root = Join-Path ([IO.Path]::GetTempPath()) "orclite-test-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-    $global:KitTest = @{
+    $global:OrcliteTest = @{
         Root         = $root
         Repo         = Join-Path $root 'repo'
         FakeBin      = Join-Path $PSScriptRoot $(if ($IsWindows) { 'fixtures/fakebin' } else { 'fixtures/fakebin-sh' })
         OriginalPath = $env:PATH
         StartDir     = (Get-Location).Path
     }
-    New-Item -ItemType Directory $KitTest.Repo | Out-Null
-    Set-Location $KitTest.Repo
+    New-Item -ItemType Directory $OrcliteTest.Repo | Out-Null
+    Set-Location $OrcliteTest.Repo
     git init -q -b main
     git config user.email 'test@example.com'
-    git config user.name 'kit test'
+    git config user.name 'orclite test'
     git config commit.gpgsign false
     git commit -q --allow-empty -m init
-    $env:PATH = "$($KitTest.FakeBin)$([IO.Path]::PathSeparator)$($KitTest.OriginalPath)"
+    $env:PATH = "$($OrcliteTest.FakeBin)$([IO.Path]::PathSeparator)$($OrcliteTest.OriginalPath)"
     $env:CODEX_THREAD_ID = 'test-thread'
 }
 
 function Remove-ScratchRepo {
-    $env:PATH = $KitTest.OriginalPath
+    $env:PATH = $OrcliteTest.OriginalPath
     Clear-FakeEnv
     Remove-Item Env:CODEX_THREAD_ID -ErrorAction SilentlyContinue
-    Set-Location $KitTest.StartDir
-    Remove-Item $KitTest.Root -Recurse -Force -ErrorAction SilentlyContinue
+    Set-Location $OrcliteTest.StartDir
+    Remove-Item $OrcliteTest.Root -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# What `npx skills add --copy` leaves in a repo (the skill folders under .claude/skills), then the kit's init script.
-function Install-Kit {
-    $dest = Join-Path $KitTest.Repo '.claude/skills'
+# What `npx skills add --copy` leaves in a repo (the skill folders under .claude/skills), then orclite's init script.
+function Install-Orclite {
+    $dest = Join-Path $OrcliteTest.Repo '.claude/skills'
     New-Item -ItemType Directory $dest -Force | Out-Null
-    Copy-Item (Join-Path $KitRoot 'skills/*') $dest -Recurse
+    Copy-Item (Join-Path $OrcliteRoot 'skills/*') $dest -Recurse
     $setup = Join-Path $dest 'card-wrangler/scripts/setup-repo'
-    if ($KitFlavor -eq 'sh') { & bash "$setup.sh" --target $KitTest.Repo --flavor sh | Out-Null }
-    else { & pwsh -NoProfile -File "$setup.ps1" -Target $KitTest.Repo | Out-Null }
+    if ($OrcliteFlavor -eq 'sh') { & bash "$setup.sh" --target $OrcliteTest.Repo --flavor sh | Out-Null }
+    else { & pwsh -NoProfile -File "$setup.ps1" -Target $OrcliteTest.Repo | Out-Null }
     $LASTEXITCODE -eq 0
 }
 
 function New-TestCard {
-    if ($KitFlavor -eq 'sh') { & bash .claude/skills/card-new/card-new.sh --title 'Test card' --description 'Intent: test.' --ac 'one' | Out-Null }
+    if ($OrcliteFlavor -eq 'sh') { & bash .claude/skills/card-new/card-new.sh --title 'Test card' --description 'Intent: test.' --ac 'one' | Out-Null }
     else { & pwsh -NoProfile -File .claude/skills/card-new/card-new.ps1 -Title 'Test card' -Description 'Intent: test.' -Ac 'one' | Out-Null }
     git add -A
-    git commit -q -m kit
+    git commit -q -m orclite
 }
 
-# The usual set-up: scratch repo, kit installed, CARD-001, agent codex (wrangle.ps1 then runs Codex; wrangle-claude.ps1 is run directly).
+# The usual set-up: scratch repo, orclite installed, CARD-001, agent codex (wrangle.ps1 then runs Codex; wrangle-claude.ps1 is run directly).
 # Saves the config so a test that changes it can put it back with Reset-Config.
-function New-KitRepo {
+function New-OrcliteRepo {
     New-ScratchRepo
-    if (-not (Install-Kit)) { throw 'setup-repo failed' }
+    if (-not (Install-Orclite)) { throw 'setup-repo failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orclite/config.json -Raw
+    $OrcliteTest.Config = Get-Content .orclite/config.json -Raw
 }
 
-function Reset-Config { Set-Content .orclite/config.json $KitTest.Config -NoNewline }
+function Reset-Config { Set-Content .orclite/config.json $OrcliteTest.Config -NoNewline }
 
 function Set-ConfigValue([string]$Name, [object]$Value) {
     $json = Get-Content .orclite/config.json -Raw | ConvertFrom-Json
@@ -132,10 +132,10 @@ function Set-WorktreeValue([string]$Name, [string]$Value) {
 
 # The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
 # (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
-function Get-HookPath { Join-Path $KitTest.Repo ".orclite/hooks/post-worktree-create.$KitFlavor" }
+function Get-HookPath { Join-Path $OrcliteTest.Repo ".orclite/hooks/post-worktree-create.$OrcliteFlavor" }
 
 function Set-Hook([string]$Body) {
-    [IO.File]::WriteAllText((Get-HookPath), $(if ($KitFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))
+    [IO.File]::WriteAllText((Get-HookPath), $(if ($OrcliteFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))
 }
 
 function Remove-Hook { Remove-Item (Get-HookPath) -ErrorAction SilentlyContinue }
@@ -144,14 +144,14 @@ function Remove-Hook { Remove-Item (Get-HookPath) -ErrorAction SilentlyContinue 
 # is a checkout of main, so it only sees committed files), and config.json says so.
 function Use-Worktrunk([string]$HookBody) {
     New-Item -ItemType Directory .config -Force | Out-Null
-    Copy-Item (Join-Path $PSScriptRoot $(if ($KitFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config
+    Copy-Item (Join-Path $PSScriptRoot $(if ($OrcliteFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config
     Set-Hook $HookBody
     Set-WorktreeValue 'backend' 'git-wt'
     git add -A
     git commit -q -m 'use worktrunk'
 }
 
-function Get-WorktreeBase { Join-Path (Split-Path $KitTest.Repo -Parent) "$(Split-Path $KitTest.Repo -Leaf).worktrees" }
+function Get-WorktreeBase { Join-Path (Split-Path $OrcliteTest.Repo -Parent) "$(Split-Path $OrcliteTest.Repo -Leaf).worktrees" }
 function Get-CodexWorktree { Join-Path (Get-WorktreeBase) 'card-001-codex' }
 function Get-ClaudeWorktree { Join-Path (Get-WorktreeBase) 'card-001' }
 
@@ -177,7 +177,7 @@ function Clear-FakeEnv {
 # the state `done` and `clean` act on. The caller undoes it with Undo-CardDone, Reset-Workers and Clear-FakeEnv.
 function Start-FinishedClaudeWorker {
     Set-Hook ''
-    $env:FAKE_CLAUDE_LOG = Join-Path $KitTest.Root "claude-$([guid]::NewGuid().ToString('N').Substring(0, 8)).log"
+    $env:FAKE_CLAUDE_LOG = Join-Path $OrcliteTest.Root "claude-$([guid]::NewGuid().ToString('N').Substring(0, 8)).log"
     $r = Start-ClaudeWorker
     if ($r.Code -ne 0) { throw "start failed: $($r.Text)" }
     Remove-Item $env:FAKE_CLAUDE_LOG -ErrorAction SilentlyContinue
@@ -188,16 +188,16 @@ function Start-FinishedClaudeWorker {
 # Mark the test card Done on main, as a worker's own commit would. Commits only the task file; Undo-CardDone puts it back.
 function Set-CardDone {
     # Already Done (an earlier test in the same sequence did it): leave it, and keep the stored original for Undo-CardDone.
-    if ($KitTest.CardFile -and (Get-Content $KitTest.CardFile -Raw) -match '(?m)^status:\s*Done\s*$') { return }
-    $KitTest.CardFile = (Get-ChildItem backlog/tasks -Filter 'card-001*' | Select-Object -First 1).FullName
-    $KitTest.CardBefore = Get-Content $KitTest.CardFile -Raw
-    (Get-Content $KitTest.CardFile) -replace '^status:.*$', 'status: Done' | Set-Content $KitTest.CardFile
-    git commit -q -m 'card done' -- $KitTest.CardFile
+    if ($OrcliteTest.CardFile -and (Get-Content $OrcliteTest.CardFile -Raw) -match '(?m)^status:\s*Done\s*$') { return }
+    $OrcliteTest.CardFile = (Get-ChildItem backlog/tasks -Filter 'card-001*' | Select-Object -First 1).FullName
+    $OrcliteTest.CardBefore = Get-Content $OrcliteTest.CardFile -Raw
+    (Get-Content $OrcliteTest.CardFile) -replace '^status:.*$', 'status: Done' | Set-Content $OrcliteTest.CardFile
+    git commit -q -m 'card done' -- $OrcliteTest.CardFile
 }
 
 function Undo-CardDone {
-    Set-Content $KitTest.CardFile $KitTest.CardBefore -NoNewline
-    git commit -q -m 'card not done' -- $KitTest.CardFile
+    Set-Content $OrcliteTest.CardFile $OrcliteTest.CardBefore -NoNewline
+    git commit -q -m 'card not done' -- $OrcliteTest.CardFile
 }
 
 # What the launcher asked the fake claude to do (set FAKE_CLAUDE_LOG first).
@@ -205,14 +205,14 @@ function Get-ClaudeLog { if (Test-Path $env:FAKE_CLAUDE_LOG) { Get-Content $env:
 
 # A bare repo as origin, with main pushed. Remove-Origin takes it away again.
 function Add-Origin {
-    $KitTest.Bare = Join-Path $KitTest.Root 'remote.git'
-    git init -q --bare -b main $KitTest.Bare
-    git remote add origin $KitTest.Bare
+    $OrcliteTest.Bare = Join-Path $OrcliteTest.Root 'remote.git'
+    git init -q --bare -b main $OrcliteTest.Bare
+    git remote add origin $OrcliteTest.Bare
     git push -q origin main
 }
 
 function Remove-Origin {
     git remote remove origin 2>$null
     git branch -D old newwork 2>$null | Out-Null
-    Remove-Item $KitTest.Bare -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $OrcliteTest.Bare -Recurse -Force -ErrorAction SilentlyContinue
 }

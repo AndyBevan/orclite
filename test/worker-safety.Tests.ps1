@@ -3,8 +3,8 @@
 # not Done or not pushed, a failed fetch. Each test gets a fresh finished Claude worker (card Done on main, fake idle
 # session, every claude call logged). Run through run-tests.ps1.
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
-    New-KitRepo
+    . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
+    New-OrcliteRepo
     # Ignored files in a worktree are not "uncommitted changes".
     Set-Content .gitignore 'ignored-runtime/'
     git add .gitignore
@@ -16,8 +16,8 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "worker safety [$env:KIT_FLAVOR]" {
-    BeforeEach { Set-Location $KitTest.Repo }
+Describe "worker safety [$env:ORCLITE_FLAVOR]" {
+    BeforeEach { Set-Location $OrcliteTest.Repo }
 
     AfterEach {
         Undo-CardDone
@@ -39,15 +39,15 @@ Describe "worker safety [$env:KIT_FLAVOR]" {
         It 'done removes a worktree holding ignored files, then the branch, then the session; main''s ignored files stay' {
             New-Item -ItemType Directory (Join-Path $wt 'ignored-runtime') | Out-Null
             Set-Content (Join-Path $wt 'ignored-runtime/runtime.txt') 'ignored runtime data'
-            New-Item -ItemType Directory (Join-Path $KitTest.Repo 'ignored-runtime') -Force | Out-Null
-            Set-Content (Join-Path $KitTest.Repo 'ignored-runtime/main.txt') 'main data'
+            New-Item -ItemType Directory (Join-Path $OrcliteTest.Repo 'ignored-runtime') -Force | Out-Null
+            Set-Content (Join-Path $OrcliteTest.Repo 'ignored-runtime/main.txt') 'main data'
             $r = Invoke-WrangleClaude 'done', 'CARD-001'
             $r.Code | Should -Be 0 -Because $r.Text
             Test-Path $wt | Should -BeFalse
             git branch --list $branch | Should -BeNullOrEmpty
             Get-ClaudeLog | Should -Match '(?m)^rm\s'
-            Get-Content (Join-Path $KitTest.Repo 'ignored-runtime/main.txt') | Should -Be 'main data'
-            Remove-Item (Join-Path $KitTest.Repo 'ignored-runtime') -Recurse -Force
+            Get-Content (Join-Path $OrcliteTest.Repo 'ignored-runtime/main.txt') | Should -Be 'main data'
+            Remove-Item (Join-Path $OrcliteTest.Repo 'ignored-runtime') -Recurse -Force
         }
 
         It 'clean does not treat ignored files as uncommitted changes' {
@@ -186,8 +186,8 @@ Describe "worker safety [$env:KIT_FLAVOR]" {
         }
 
         It 'clean finds the repository from the script, whatever folder it is run from' {
-            Push-Location $KitTest.Root
-            try { $r = Invoke-Script (Join-Path $KitTest.Repo "$WrangleScripts/wrangle-claude.ps1") @('clean', '-DryRun') }
+            Push-Location $OrcliteTest.Root
+            try { $r = Invoke-Script (Join-Path $OrcliteTest.Repo "$WrangleScripts/wrangle-claude.ps1") @('clean', '-DryRun') }
             finally { Pop-Location }
             $r.Text | Should -Match 'remove card-001'
         }
@@ -239,7 +239,7 @@ Describe "worker safety [$env:KIT_FLAVOR]" {
         }
 
         It 'a failed fetch stops done and clean and keeps the worktree' {
-            git remote set-url origin (Join-Path $KitTest.Root 'missing.git')
+            git remote set-url origin (Join-Path $OrcliteTest.Root 'missing.git')
             $r = Invoke-WrangleClaude 'clean', '-DryRun'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'could not fetch'

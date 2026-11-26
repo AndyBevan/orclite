@@ -10,7 +10,7 @@
     It takes the prompt between the `<!-- setup-prompt:start -->` and `<!-- setup-prompt:end -->` markers in README.md, adds canned answers to the questions the prompt asks (Claude
     Code, AGENTS.md, MINIMAL, no worktree setup) and runs it in a new scratch repo. Note that the prompt installs the skills
     from GitHub (AndyBevan/orclite, the pushed main branch), not from this checkout, so this checks the published
-    kit and not unpushed changes.
+    orclite and not unpushed changes.
 
     Checks: the three skills are in .claude/skills and there is no .agents copy, setup-repo ran (backlog/config.yml), both hooks
     are in .orclite/hooks, and .orclite/config.json has the answers. Prints one line per check and exits 1 if any

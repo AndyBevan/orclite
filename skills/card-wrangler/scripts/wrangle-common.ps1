@@ -2,7 +2,7 @@
 
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 
-# This kit lives in the card-wrangler skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
+# orclite lives in the card-wrangler skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
 # and edits is in .orclite/ at the repo root (see Get-RepoRoot): config.json,
 # post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
 function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orclite' }

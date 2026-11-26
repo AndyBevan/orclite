@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    The repo's own checks (tests, type checks), run before a push. Put them here: the kit cannot know them.
+    The repo's own checks (tests, type checks), run before a push. Put them here: orclite cannot know them.
 
 .DESCRIPTION
     Like post-worktree-create.ps1, this is a hook the repo supplies. It is only needed when config.json

@@ -1,6 +1,6 @@
 # Every text file uses LF, whatever core.autocrlf says (eng/release/validate-line-endings.ps1 checks it).
 * text=auto eol=lf
 
-# The sh flavour of the kit runs on Linux and macOS: its scripts must keep LF endings, whatever core.autocrlf says.
+# The sh flavor of orclite runs on Linux and macOS: its scripts must keep LF endings, whatever core.autocrlf says.
 *.sh text eol=lf
 test/fixtures/fakebin-sh/* text eol=lf

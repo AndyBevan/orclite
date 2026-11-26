@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Run the kit's Pester tests (every *.Tests.ps1 in this folder) against the ps1 scripts, the sh scripts, or both. Starts no real worker.
+    Run orclite's Pester tests (every *.Tests.ps1 in this folder) against the ps1 scripts, the sh scripts, or both. Starts no real worker.
 .DESCRIPTION
-    Needs git, the `backlog` CLI and Pester 5 (eng/dev-install.ps1 installs it). Each test file installs the kit into a
+    Needs git, the `backlog` CLI and Pester 5 (eng/dev-install.ps1 installs it). Each test file installs orclite into a
     scratch repo under the temp folder and runs the launchers against the fake claude and codex in test/fixtures.
     The Worktrunk tests are skipped if git-wt is not installed. Exit code 0 when every test passed.
 
-    The same tests run for either flavour (KIT_FLAVOR, set here). The sh flavour needs bash, jq and Linux or macOS. From
+    The same tests run for either flavor (ORCLITE_FLAVOR, set here). The sh flavor needs bash, jq and Linux or macOS. From
     Windows it runs in WSL: the repo is copied into the distro's own filesystem (git is slow on /mnt/c and a Windows checkout
     has CRLF line endings and no executable bit), the line endings and the executable bit are put right, and Linux pwsh runs
     this script there. The distro needs git, jq, node with the backlog CLI, pwsh and Pester.
@@ -23,17 +23,17 @@ param(
     # Which scripts to test. Default: ps1 on Windows, sh elsewhere.
     [ValidateSet('ps1', 'sh', 'both')][string]$Flavor = $(if ($IsWindows) { 'ps1' } else { 'sh' }),
 
-    # The WSL distro for the sh flavour on Windows. Default: the first one that is not docker-desktop.
+    # The WSL distro for the sh flavor on Windows. Default: the first one that is not docker-desktop.
     [string]$Distro
 )
 
 # No $ErrorActionPreference = 'Stop' here: Pester inherits it, and a test that tolerates a non-terminating error would fail.
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
-# Runs Pester here for one flavour. Returns how many tests, blocks and containers failed.
+# Runs Pester here for one flavor. Returns how many tests, blocks and containers failed.
 function Invoke-Local([string]$Which) {
-    $before = $env:KIT_FLAVOR
-    $env:KIT_FLAVOR = $Which
+    $before = $env:ORCLITE_FLAVOR
+    $env:ORCLITE_FLAVOR = $Which
     try {
         Import-Module Pester -MinimumVersion 5.0 -ErrorAction Stop
         $config = New-PesterConfiguration
@@ -43,17 +43,17 @@ function Invoke-Local([string]$Which) {
         $result = Invoke-Pester -Configuration $config
         [int]($result.FailedCount + $result.FailedBlocksCount + $result.FailedContainersCount)
     }
-    finally { $env:KIT_FLAVOR = $before }
+    finally { $env:ORCLITE_FLAVOR = $before }
 }
 
-# Runs the sh flavour in WSL. Returns the exit code of Linux pwsh running this script.
+# Runs the sh flavor in WSL. Returns the exit code of Linux pwsh running this script.
 function Invoke-InWsl {
     if (-not $Distro) {
         $previous = [Console]::OutputEncoding
         [Console]::OutputEncoding = [Text.Encoding]::Unicode   # wsl.exe writes UTF-16
         $script:Distro = wsl -l -q | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notmatch '^docker-desktop' } | Select-Object -First 1
         [Console]::OutputEncoding = $previous
-        if (-not $Distro) { throw 'no WSL distro for the sh flavour (it needs git, jq, node with the backlog CLI, pwsh and Pester)' }
+        if (-not $Distro) { throw 'no WSL distro for the sh flavor (it needs git, jq, node with the backlog CLI, pwsh and Pester)' }
     }
     $src = (wsl -d $Distro -u root -- wslpath -a ($repoRoot -replace '\\', '/')).Trim()
     $relative = if ($Path -eq $PSScriptRoot) { 'test' } else { [IO.Path]::GetRelativePath($repoRoot, (Resolve-Path $Path).Path) -replace '\\', '/' }

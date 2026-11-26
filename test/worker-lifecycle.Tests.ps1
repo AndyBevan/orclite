@@ -7,14 +7,14 @@ BeforeDiscovery {
 }
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
-    New-KitRepo
+    . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
+    New-OrcliteRepo
 }
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "worker lifecycle [$env:KIT_FLAVOR]" {
-    BeforeEach { Set-Location $KitTest.Repo }
+Describe "worker lifecycle [$env:ORCLITE_FLAVOR]" {
+    BeforeEach { Set-Location $OrcliteTest.Repo }
 
     Describe 'clean and done leave a worker whose card is not Done' {
         BeforeAll { $notDone = 'skip\s+card-001.*not marked Done' }
@@ -171,7 +171,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
     Describe 'Claude worker: model label, resume dry run, removal that fails keeps the session, a failing claude' {
         BeforeAll {
             Set-Hook ''
-            $env:FAKE_CLAUDE_LOG = Join-Path $KitTest.Root 'claude.log'
+            $env:FAKE_CLAUDE_LOG = Join-Path $OrcliteTest.Root 'claude.log'
             backlog task edit CARD-001 -l model-opus | Out-Null
             git add -A
             git commit -q -m 'model label'

@@ -2,7 +2,7 @@
 # Shared by wrangle-claude.sh and wrangle-codex.sh: source it, do not run it. The sh twin of wrangle-common.ps1.
 # Needs bash 3.2 or later, git and jq (jq reads config.json and the agents' JSON).
 #
-# This kit lives in .claude/skills/card-wrangler/ (scripts/ and kickoff/). What the repo owns and edits is in
+# orclite lives in .claude/skills/card-wrangler/ (scripts/ and kickoff/). What the repo owns and edits is in
 # .orclite/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
 # KICKOFF_CUSTOM.md.
 #
@@ -116,7 +116,7 @@ resolve_task_file() {
 # The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-sh'
 # (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'git-wt' (Worktrunk,
 # which runs whatever hooks its own config names). 'git-wt-ps1' is accepted as another name for the default, so a config
-# written for the PowerShell kit still works. Both take git-wt's command line and print its JSON.
+# written for the PowerShell flavor still works. Both take git-wt's command line and print its JSON.
 invoke_git_wt() {
     local backend out rc configfile
     local cmd=()

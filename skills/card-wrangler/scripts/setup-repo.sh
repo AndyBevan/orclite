@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orclite/
+# Sets a repo up to use orclite, after the skills are installed (for example with `npx skills add`): creates .orclite/
 # from the templates and sets up Backlog.md. Existing files are left alone. The sh twin of setup-repo.ps1.
 # Usage: <skill>/scripts/setup-repo.sh [--target <repo>] [--project-name <name>] [--flavor sh|ps1]      (target defaults to the current repo)
 # Needs the `backlog` CLI on PATH (and jq, which the sh scripts use). Statuses are To Do / In Progress / Done; ids are CARD-001;
 # drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orclite/hooks/
+# Both flavors of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orclite/hooks/
 # are written in (post-worktree-create and pre-push-check): sh (default) or ps1. The config.json is the same.
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,7 +49,7 @@ copy_templates() {
     done
 }
 
-# Runs `backlog init` in the target, then puts the kit's config.yml over the one it wrote.
+# Runs `backlog init` in the target, then puts orclite's config.yml over the one it wrote.
 init_backlog() {
     local config="$target/backlog/config.yml" text
     if [ -e "$config" ]; then echo 'skip  backlog/config.yml (exists)'; return 0; fi

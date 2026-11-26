@@ -5,14 +5,14 @@ BeforeDiscovery {
 }
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
-    New-KitRepo
+    . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
+    New-OrcliteRepo
 }
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "worktree backends [$env:KIT_FLAVOR]" {
-    BeforeEach { Set-Location $KitTest.Repo }
+Describe "worktree backends [$env:ORCLITE_FLAVOR]" {
+    BeforeEach { Set-Location $OrcliteTest.Repo }
 
     AfterEach { Reset-Workers }
 
@@ -21,8 +21,8 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
         BeforeAll {
             Set-Hook $RecordingHook
             $backend = "$WrangleScripts/git-wt-ps1-compat.ps1"
-            $path = Join-Path $KitTest.Root 'wt-backend'
-            $switched = Invoke-Script $backend @('-C', $KitTest.Repo, 'switch', 'backend-test', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
+            $path = Join-Path $OrcliteTest.Root 'wt-backend'
+            $switched = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'switch', 'backend-test', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
         }
 
         AfterAll {
@@ -39,7 +39,7 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
         It 'switch ran the hook' { Test-Path (Join-Path $path 'hook-ran.txt') | Should -BeTrue }
 
         It 'list shows the main checkout first, then the new worktree' {
-            $r = Invoke-Script $backend @('-C', $KitTest.Repo, 'list', '--format', 'json')
+            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'list', '--format', 'json')
             $items = @(($r.Text | ConvertFrom-Json).items)
             $items.Count | Should -BeGreaterOrEqual 2
             $items[0].worktree.main | Should -BeTrue
@@ -47,14 +47,14 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
         }
 
         It 'remove refuses a worktree with untracked files' {
-            $r = Invoke-Script $backend @('-C', $KitTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
+            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
             $r.Code | Should -Not -Be 0
             Test-Path $path | Should -BeTrue
         }
 
         It 'remove exits 0 and the worktree is gone, and --no-delete-branch keeps the branch' {
             Remove-Item (Join-Path $path 'hook-ran.txt')
-            $r = Invoke-Script $backend @('-C', $KitTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
+            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
             $r.Code | Should -Be 0
             Test-Path $path | Should -BeFalse
             git branch --list backend-test | Should -Not -BeNullOrEmpty
@@ -64,8 +64,8 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
     Describe 'default backend: a failing hook' {
         It 'makes switch exit nonzero' {
             Set-Hook 'exit 1'
-            $path = Join-Path $KitTest.Root 'wt-backend-fail'
-            $r = Invoke-Script "$WrangleScripts/git-wt-ps1-compat.ps1" @('-C', $KitTest.Repo, 'switch', 'backend-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
+            $path = Join-Path $OrcliteTest.Root 'wt-backend-fail'
+            $r = Invoke-Script "$WrangleScripts/git-wt-ps1-compat.ps1" @('-C', $OrcliteTest.Repo, 'switch', 'backend-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
             git worktree remove --force --force $path 2>$null
             git branch -D backend-fail 2>$null | Out-Null
             $r.Code | Should -Not -Be 0
@@ -81,7 +81,7 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
             Test-Path $marker | Should -BeTrue
             $parts = (Get-Content $marker -Raw).Trim().Split('|')
             Test-SamePath $parts[0] (Get-CodexWorktree) | Should -BeTrue
-            Test-SamePath $parts[1] $KitTest.Repo | Should -BeTrue
+            Test-SamePath $parts[1] $OrcliteTest.Repo | Should -BeTrue
         }
 
         It 'a failing hook cleans up the worktree and branch' {
@@ -125,7 +125,7 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
         It 'sets where Claude and Codex worktrees go' {
             Set-WorktreeValue 'baseDir' '../{repo}.custom'
             Set-Hook ''
-            $base = Join-Path (Split-Path $KitTest.Repo -Parent) "$(Split-Path $KitTest.Repo -Leaf).custom"
+            $base = Join-Path (Split-Path $OrcliteTest.Repo -Parent) "$(Split-Path $OrcliteTest.Repo -Leaf).custom"
             $claude = Join-Path $base 'card-001'
             $codex = Join-Path $base 'card-001-codex'
             $rClaude = Start-ClaudeWorker
