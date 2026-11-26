@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Sets a repo up to use the kit, after the skills are installed (for example with `npx skills add`): creates .orchestrator/
+# Sets a repo up to use orclite, after the skills are installed (for example with `npx skills add`): creates .orclite/
 # from the templates and sets up Backlog.md. Existing files are left alone. The sh twin of setup-repo.ps1.
 # Usage: <skill>/scripts/setup-repo.sh [--target <repo>] [--project-name <name>] [--flavor sh|ps1]      (target defaults to the current repo)
 # Needs the `backlog` CLI on PATH (and jq, which the sh scripts use). Statuses are To Do / In Progress / Done; ids are CARD-001;
 # drafts are backlog/drafts.
 #
-# Both flavours of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orchestrator/hooks/
+# Both flavors of the scripts are installed with the skills. --flavor says which one the repo's own hooks in .orclite/hooks/
 # are written in (post-worktree-create and pre-push-check): sh (default) or ps1. The config.json is the same.
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,21 +35,21 @@ parse_args() {
     [ -n "$project" ] || project=$(basename "$target")
 }
 
-# Copies the repo's own files from the templates into .orchestrator/, leaving any file that is already there.
+# Copies the repo's own files from the templates into .orclite/, leaving any file that is already there.
 copy_templates() {
     local file rel dest
     for file in config.json "post-worktree-create.$flavor" "pre-push-check.$flavor"; do
         case $file in config.json) rel=$file ;; *) rel="hooks/$file" ;; esac
-        dest="$target/.orchestrator/$rel"
-        if [ -e "$dest" ]; then echo "skip  .orchestrator/$rel (exists)"; continue; fi
+        dest="$target/.orclite/$rel"
+        if [ -e "$dest" ]; then echo "skip  .orclite/$rel (exists)"; continue; fi
         mkdir -p "$(dirname "$dest")"
         cp "$templates/$file" "$dest"
         case $file in *.sh) chmod +x "$dest" ;; esac
-        echo "added .orchestrator/$rel"
+        echo "added .orclite/$rel"
     done
 }
 
-# Runs `backlog init` in the target, then puts the kit's config.yml over the one it wrote.
+# Runs `backlog init` in the target, then puts orclite's config.yml over the one it wrote.
 init_backlog() {
     local config="$target/backlog/config.yml" text
     if [ -e "$config" ]; then echo 'skip  backlog/config.yml (exists)'; return 0; fi
@@ -71,4 +71,4 @@ parse_args "$@"
 if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'; fi
 copy_templates
 init_backlog
-echo "Done. Edit .orchestrator/config.json (conventionsFile, mode) and .orchestrator/hooks/post-worktree-create.$flavor for this repo."
+echo "Done. Edit .orclite/config.json (conventionsFile, mode) and .orclite/hooks/post-worktree-create.$flavor for this repo."

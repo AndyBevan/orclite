@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    The repo's own checks (tests, type checks), run before a push. Put them here: the kit cannot know them.
+    The repo's own checks (tests, type checks), run before a push. Put them here: orclite cannot know them.
 
 .DESCRIPTION
     Like post-worktree-create.ps1, this is a hook the repo supplies. It is only needed when config.json
@@ -10,4 +10,4 @@
       - exit 0 when every check passed and 1 when any failed.
     Until you do, it fails with the message below.
 #>
-throw 'pre-push-check.ps1 is a stub: put this repo''s checks in .orchestrator/hooks/pre-push-check.ps1.'
+throw 'pre-push-check.ps1 is a stub: put this repo''s checks in .orclite/hooks/pre-push-check.ps1.'

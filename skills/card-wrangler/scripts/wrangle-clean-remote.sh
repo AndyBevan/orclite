@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # List the remote branches already merged into the main branch, and with --apply delete them. The sh twin of
-# slice-clean-remote.ps1.
+# wrangle-clean-remote.ps1.
 #
-# Usage: slice-clean-remote.sh [--remote <name>] [--apply]
+# Usage: wrangle-clean-remote.sh [--remote <name>] [--apply]
 #
 # Fetches the remote (default origin), then lists every remote branch that is fully merged into <remote>/<main>
 # (config.json 'mainBranch', default main), except main itself. Report-only unless --apply is given. A branch
 # with no commits of its own counts as merged, so run it without --apply first. Local branches and worktrees are not touched.
 #
 # Examples:
-#   slice-clean-remote.sh
-#   slice-clean-remote.sh --apply
+#   wrangle-clean-remote.sh
+#   wrangle-clean-remote.sh --apply
 
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/slice-common.sh"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/wrangle-common.sh"
 
 remote=origin
 apply=0
@@ -67,15 +67,15 @@ for branch in "${merged[@]}"; do echo "merged  $branch"; done
 if [ $apply -eq 0 ]; then echo "${#merged[@]} merged branch(es); run with --apply to delete them"; exit 0; fi
 
 # Each deletion is pinned to the tip that was reported, so a branch pushed to since is refused rather than lost, and its
-# old tip is kept locally as refs/slice-clean-remote/<branch> first.
+# old tip is kept locally as refs/wrangle-clean-remote/<branch> first.
 remote_main_tip=$(git -C "$REPO" ls-remote "$remote" "refs/heads/$main" | cut -f1)
 if [ "$remote_main_tip" != "$main_tip" ]; then fail "$remote/$main changed during cleanup, run again"; fi
 push_args=()
 for branch in "${merged[@]}"; do
     tip=$(git -C "$REPO" rev-parse "refs/remotes/$remote/$branch")
-    git -C "$REPO" update-ref "refs/slice-clean-remote/$branch" "$tip" || fail "could not keep a recovery ref for $branch (an existing refs/slice-clean-remote/ ref may conflict), nothing was deleted"
+    git -C "$REPO" update-ref "refs/wrangle-clean-remote/$branch" "$tip" || fail "could not keep a recovery ref for $branch (an existing refs/wrangle-clean-remote/ ref may conflict), nothing was deleted"
     push_args+=("--force-with-lease=refs/heads/$branch:$tip")
 done
 git -C "$REPO" push "$remote" --delete "${push_args[@]}" "${merged[@]}" || fail "could not delete the branches on $remote (a branch may have changed since the report, nothing was lost)"
 echo "deleted ${#merged[@]} branch(es) on $remote"
-echo "restore one with: git push $remote refs/slice-clean-remote/<branch>:refs/heads/<branch>"
+echo "restore one with: git push $remote refs/wrangle-clean-remote/<branch>:refs/heads/<branch>"

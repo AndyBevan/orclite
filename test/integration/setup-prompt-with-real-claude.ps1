@@ -9,11 +9,11 @@
 
     It takes the prompt between the `<!-- setup-prompt:start -->` and `<!-- setup-prompt:end -->` markers in README.md, adds canned answers to the questions the prompt asks (Claude
     Code, AGENTS.md, MINIMAL, no worktree setup) and runs it in a new scratch repo. Note that the prompt installs the skills
-    from GitHub (AndyBevan/orchestrator-lite, the pushed main branch), not from this checkout, so this checks the published
-    kit and not unpushed changes.
+    from GitHub (AndyBevan/orclite, the pushed main branch), not from this checkout, so this checks the published
+    orclite and not unpushed changes.
 
     Checks: the three skills are in .claude/skills and there is no .agents copy, setup-repo ran (backlog/config.yml), both hooks
-    are in .orchestrator/hooks, and .orchestrator/config.json has the answers. Prints one line per check and exits 1 if any
+    are in .orclite/hooks, and .orclite/config.json has the answers. Prints one line per check and exits 1 if any
     failed. The scratch repo is deleted at the end unless -Keep is given.
 
     -SshKey is for while the GitHub repo is private: the clone is switched to SSH for this process only, through environment
@@ -67,14 +67,14 @@ finally { Pop-Location }
 Set-Content (Join-Path $scratch 'agent-output.txt') $out
 Write-Host "---- agent said ----`n$out`n--------------------"
 
-$cfgPath = Join-Path $repo '.orchestrator/config.json'
+$cfgPath = Join-Path $repo '.orclite/config.json'
 $cfg = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw | ConvertFrom-Json }
 $results = [ordered]@{
-    'skills in .claude/skills'     = (Test-Path "$repo/.claude/skills/slicemaster/SKILL.md") -and (Test-Path "$repo/.claude/skills/card-new/SKILL.md") -and (Test-Path "$repo/.claude/skills/backlog/SKILL.md")
+    'skills in .claude/skills'     = (Test-Path "$repo/.claude/skills/card-wrangler/SKILL.md") -and (Test-Path "$repo/.claude/skills/card-new/SKILL.md") -and (Test-Path "$repo/.claude/skills/backlog/SKILL.md")
     'no .agents copy'              = -not (Test-Path "$repo/.agents")
     'setup-repo ran (config.yml)'  = Test-Path "$repo/backlog/config.yml"
-    'hooks in .orchestrator/hooks' = (Test-Path "$repo/.orchestrator/hooks/post-worktree-create.ps1") -and (Test-Path "$repo/.orchestrator/hooks/pre-push-check.ps1")
-    'no hooks left in the root'    = -not (Test-Path "$repo/.orchestrator/post-worktree-create.ps1")
+    'hooks in .orclite/hooks' = (Test-Path "$repo/.orclite/hooks/post-worktree-create.ps1") -and (Test-Path "$repo/.orclite/hooks/pre-push-check.ps1")
+    'no hooks left in the root'    = -not (Test-Path "$repo/.orclite/post-worktree-create.ps1")
     'conventionsFile = AGENTS.md'  = [bool]($cfg -and $cfg.conventionsFile -eq 'AGENTS.md')
     'mode = MINIMAL'               = [bool]($cfg -and $cfg.mode -eq 'MINIMAL')
 }

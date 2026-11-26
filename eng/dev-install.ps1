@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Install what the kit's tests need: Pester 5 (current user), if no Pester 5 or later is installed.
+    Install what orclite's tests need: Pester 5 (current user), if no Pester 5 or later is installed.
 .EXAMPLE
     pwsh eng/dev-install.ps1 -DryRun
 #>

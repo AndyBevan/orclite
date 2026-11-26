@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Shared by slice-claude.sh and slice-codex.sh: source it, do not run it. The sh twin of slice-common.ps1.
+# Shared by wrangle-claude.sh and wrangle-codex.sh: source it, do not run it. The sh twin of wrangle-common.ps1.
 # Needs bash 3.2 or later, git and jq (jq reads config.json and the agents' JSON).
 #
-# This kit lives in .claude/skills/slicemaster/ (scripts/ and kickoff/). What the repo owns and edits is in
-# .orchestrator/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
+# orclite lives in .claude/skills/card-wrangler/ (scripts/ and kickoff/). What the repo owns and edits is in
+# .orclite/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
 # KICKOFF_CUSTOM.md.
 #
 # Conventions: a function that can fail the whole run calls `fail`; a yes/no function returns 0 or 1; a function that
 # "throws" in the PowerShell version prints its message and returns 1, and its caller decides what to do with it.
-# The state a verb works on is in globals: REPO, SLICE_FILE, NAME (set by init_task) and VERB, TASK,
+# The state a verb works on is in globals: REPO, CARD_FILE, NAME (set by init_task) and VERB, TASK,
 # MESSAGE, ORCHESTRATOR, DRYRUN (set by parse_args).
 
 shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} replacement would otherwise be special
 
-SLICE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-. "$SLICE_SCRIPTS_DIR/repo-root.sh"
-ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orchestrator"
-KICKOFF_DIR="$(dirname "$SLICE_SCRIPTS_DIR")/kickoff"
-CONFIG_FILE="$ORCHESTRATION_DIR/config.json"
+WRANGLE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$WRANGLE_SCRIPTS_DIR/repo-root.sh"
+ORCLITE_DIR="$(get_repo_root || exit 1)/.orclite"
+KICKOFF_DIR="$(dirname "$WRANGLE_SCRIPTS_DIR")/kickoff"
+CONFIG_FILE="$ORCLITE_DIR/config.json"
 
 # `fail` must stop the whole script even when it runs inside $( ), where a plain `exit` only leaves the subshell: it
 # signals the main shell, which exits 1 from this trap.
@@ -113,34 +113,37 @@ resolve_task_file() {
     printf '%s' "${found[0]}"
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-sh'
-# (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'git-wt' (Worktrunk,
-# which runs whatever hooks its own config names). 'git-wt-ps1' is accepted as another name for the default, so a config
-# written for the PowerShell kit still works. Both take git-wt's command line and print its JSON.
+# The one place the launchers make worktrees. 'worktree.manager' in config.json picks what makes them: 'git-scripts'
+# (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'worktrunk'
+# (which runs whatever hooks its own config names). Both take git-wt's command line and print its JSON. The older
+# 'worktree.backend' setting is still read when 'manager' is absent: 'git-wt-ps1' and 'git-wt-sh' mean git-scripts,
+# 'git-wt' means worktrunk.
 invoke_git_wt() {
-    local backend out rc configfile
-    local cmd=()
-    backend=$(cfg .worktree.backend)
-    [ -n "$backend" ] || backend=git-wt-sh
-    case $backend in
-        git-wt-sh | git-wt-ps1)
-            out=$("$SLICE_SCRIPTS_DIR/git-wt-sh-compat.sh" -C "$REPO" "$@")
+    local manager backend out rc setting=worktree.manager
+    manager=$(cfg .worktree.manager)
+    if [ -z "$manager" ]; then
+        backend=$(cfg .worktree.backend)
+        case $backend in
+            '' | git-wt-sh | git-wt-ps1) manager=git-scripts ;;
+            git-wt) manager=worktrunk ;;
+            *) manager=$backend; setting=worktree.backend ;;
+        esac
+    fi
+    case $manager in
+        git-scripts)
+            out=$("$WRANGLE_SCRIPTS_DIR/git-wt-sh-compat.sh" -C "$REPO" "$@")
             rc=$?
             ;;
-        git-wt)
-            # The repo's own Worktrunk config, if it has one, so the user's personal settings do not apply.
-            configfile="$REPO/.config/worktrunk.toml"
-            cmd=(git-wt -C "$REPO")
-            if [ -f "$configfile" ]; then cmd+=(--config "$configfile"); fi
-            out=$("${cmd[@]}" -y "$@")
+        worktrunk)
+            out=$(git-wt -C "$REPO" -y "$@")
             rc=$?
             ;;
         *)
-            echo "config.json 'worktree.backend' must be 'git-wt-sh' or 'git-wt', not '$backend'"
+            echo "config.json '$setting' is '$manager': set 'worktree.manager' to 'git-scripts' or 'worktrunk'"
             return 1
             ;;
     esac
-    if [ $rc -ne 0 ]; then echo "$backend $* failed (exit $rc)"; return 1; fi
+    if [ $rc -ne 0 ]; then echo "$manager $* failed (exit $rc)"; return 1; fi
     printf '%s\n' "$out"
 }
 
@@ -225,7 +228,7 @@ remove_worktree_and_branch() {
 
 # --- the worker lifecycle ---------------------------------------------------------------------------------
 # The steps and their order are fixed here. What differs between Claude and Codex is in the hooks each agent script
-# defines (see the hooks section of slice-claude and slice-codex). The agent script sets VERB, TASK, MESSAGE and DRYRUN; invoke_verb runs it.
+# defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets VERB, TASK, MESSAGE and DRYRUN; invoke_verb runs it.
 
 start_worker() {
     assert_task_committed
@@ -233,8 +236,8 @@ start_worker() {
     orchestrator=$(orchestrator_name)
     branch=$(worker_branch "$NAME")
     worktree=$(worker_worktree "$NAME")
-    if worker_exists "$NAME" || [ -e "$worktree" ]; then fail "worker '$NAME' already exists (slice.sh done $TASK removes it)"; fi
-    prompt=$(get_prompt "$(card_title "$SLICE_FILE")" "$(task_field "$SLICE_FILE" id)" "$(task_path)" "$NAME" "$(code_review_instruction)" "$(report_instruction "$orchestrator")")
+    if worker_exists "$NAME" || [ -e "$worktree" ]; then fail "worker '$NAME' already exists (wrangle.sh done $TASK removes it)"; fi
+    prompt=$(get_prompt "$(card_title "$CARD_FILE")" "$(task_field "$CARD_FILE" id)" "$(task_path)" "$NAME" "$(code_review_instruction)" "$(report_instruction "$orchestrator")")
     echo "start '$NAME' in $worktree (branch $branch, orchestrator $orchestrator)"
     if [ "$DRYRUN" = 1 ]; then echo '--- prompt ---'; echo "$prompt"; return 0; fi
 
@@ -251,7 +254,7 @@ start_worker() {
 resume_worker() {
     local worktree running
     worktree=$(worker_worktree "$NAME")
-    worker_exists "$NAME" || fail "no worker named '$NAME' to resume (use slice.sh start)"
+    worker_exists "$NAME" || fail "no worker named '$NAME' to resume (use wrangle.sh start)"
     running=$(worker_running "$NAME")
     if [ -n "$running" ]; then fail "'$NAME' is $running"; fi
     [ -d "$worktree" ] || fail "no worktree at $worktree"
@@ -268,7 +271,7 @@ remove_worker() {
     worker_exists "$NAME" || fail "no worker named '$NAME'"
     running=$(worker_running "$NAME")
     if [ -n "$running" ]; then fail "worker '$NAME' is $running; stop it first"; fi
-    assert_safe_to_remove "$branch" "$worktree" "$(basename "$SLICE_FILE")"
+    assert_safe_to_remove "$branch" "$worktree" "$(basename "$CARD_FILE")"
     echo "remove $worktree, branch $branch and the worker's session"
     if [ "$DRYRUN" = 1 ]; then return 0; fi
     stop_idle_sessions "$NAME" || fail "could not stop the session of '$NAME', so the worktree was left alone"
@@ -363,7 +366,7 @@ kickoff_template() {
         read_file piece "$KICKOFF_DIR/KICKOFF_$part.md"
         text+=$piece
     done
-    custom="$ORCHESTRATION_DIR/KICKOFF_CUSTOM.md"
+    custom="$ORCLITE_DIR/KICKOFF_CUSTOM.md"
     if [ -f "$custom" ]; then read_file piece "$custom"; text+=$piece; fi
     printf '%s' "$text"
 }
@@ -402,7 +405,7 @@ get_prompt() {
 }
 
 # The path of the task file as the worker sees it, relative to the repo root.
-task_path() { printf '%s/%s' "$(tasks_dir)" "$(basename "$SLICE_FILE")"; }
+task_path() { printf '%s/%s' "$(tasks_dir)" "$(basename "$CARD_FILE")"; }
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
 main_branch() {
@@ -414,8 +417,8 @@ main_branch() {
 # The worker's worktree is made from the committed main branch, so a task that is untracked or edited but not committed
 # (promoting a draft or editing a task leaves it that way) would be missing or stale there.
 assert_task_committed() {
-    if [ -n "$(git -C "$REPO" status --porcelain -- "$SLICE_FILE")" ]; then
-        fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($SLICE_FILE)"
+    if [ -n "$(git -C "$REPO" status --porcelain -- "$CARD_FILE")" ]; then
+        fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($CARD_FILE)"
     fi
 }
 
@@ -479,12 +482,12 @@ card_done() {
     printf '%s\n' "$text" | frontmatter | grep -Eq '^status:[[:space:]]*Done[[:space:]]*$'
 }
 
-# Sets REPO (the repo this script is in), SLICE_FILE (the task file for CARD-40 / card-040 / 40) and NAME.
+# Sets REPO (the repo this script is in), CARD_FILE (the task file for CARD-40 / card-040 / 40) and NAME.
 # Session, worktree and branch are named after the padded id (card-040): short enough for the Windows 260-character path
 # limit that node_modules would otherwise hit.
 init_task() {
     init_repo
     config_check
-    SLICE_FILE=$(resolve_task_file "$1")
-    NAME=$(card_name "$SLICE_FILE")
+    CARD_FILE=$(resolve_task_file "$1")
+    NAME=$(card_name "$CARD_FILE")
 }

@@ -1,11 +1,11 @@
-# Shared by slice-claude.ps1 and slice-codex.ps1: dot-source it, do not run it.
+# Shared by wrangle-claude.ps1 and wrangle-codex.ps1: dot-source it, do not run it.
 
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 
-# This kit lives in the slicemaster skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
-# and edits is in .orchestrator/ at the repo root (see Get-RepoRoot): config.json,
+# orclite lives in the card-wrangler skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
+# and edits is in .orclite/ at the repo root (see Get-RepoRoot): config.json,
 # post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
-function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orchestrator' }
+function Get-OrcliteDir { Join-Path (Get-RepoRoot) '.orclite' }
 $KickoffDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'kickoff'
 
 function Fail([string]$Message) {
@@ -42,11 +42,11 @@ function Get-CardTitle([string]$TaskFile) {
 }
 
 # Repo-specific values (task folder, branch) live in
-# .orchestrator/config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
+# .orclite/config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
-    $configPath = Join-Path (Get-OrchestrationDir) 'config.json'
+    $configPath = Join-Path (Get-OrcliteDir) 'config.json'
     if (-not (Test-Path $configPath)) { Fail "config not found: $configPath" }
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     if (-not $config.PSObject.Properties['tasksDir']) { Fail "config.json has no 'tasksDir'" }
@@ -70,23 +70,24 @@ function Resolve-TaskFile([string]$Id, $Config) {
     $found[0].FullName
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-ps1'
-# (the default: git-wt-ps1-compat.ps1 over git-wt.ps1, plain git, which also runs post-worktree-create.ps1) or 'git-wt' (Worktrunk, which
-# runs whatever hooks its own config names). Both take git-wt's command line and print its JSON.
+# The one place the launchers make worktrees. 'worktree.manager' in config.json picks what makes them: 'git-scripts'
+# (the default: git-wt-ps1-compat.ps1 over git-wt.ps1, plain git, which also runs post-worktree-create.ps1) or 'worktrunk'
+# (which runs whatever hooks its own config names). Both take git-wt's command line and print its JSON. The older
+# 'worktree.backend' setting is still read when 'manager' is absent: 'git-wt-ps1' and 'git-wt-sh' mean git-scripts, 'git-wt' means worktrunk.
 function Invoke-GitWt([string[]]$Arguments) {
     $node = Get-ConfigValue (Get-Config) 'worktree'
-    $backend = if ($node -and $node.PSObject.Properties['backend']) { $node.backend } else { 'git-wt-ps1' }
-    $output = switch ($backend) {
-        'git-wt-ps1' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
-        'git-wt'     {
-            # The repo's own Worktrunk config, if it has one, so the user's personal settings do not apply.
-            $configFile = Join-Path $repo '.config/worktrunk.toml'
-            $configArgs = if (Test-Path $configFile) { @('--config', $configFile) } else { @() }
-            & git-wt -C $repo @configArgs -y @Arguments
-        }
-        default      { throw "config.json 'worktree.backend' must be 'git-wt-ps1' or 'git-wt', not '$backend'" }
+    $legacy = @{ 'git-wt-ps1' = 'git-scripts'; 'git-wt-sh' = 'git-scripts'; 'git-wt' = 'worktrunk' }
+    $setting = 'worktree.manager'
+    # An empty manager counts as absent, as in the sh launcher.
+    $manager = if ($node -and $node.PSObject.Properties['manager'] -and [string]$node.manager) { [string]$node.manager }
+               elseif ($node -and $node.PSObject.Properties['backend'] -and [string]$node.backend) { $setting = 'worktree.backend'; $old = [string]$node.backend; if ($legacy.ContainsKey($old)) { $legacy[$old] } else { $old } }
+               else { 'git-scripts' }
+    $output = switch ($manager) {
+        'git-scripts' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
+        'worktrunk'   { & git-wt -C $repo -y @Arguments }
+        default       { throw "config.json '$setting' is '$manager': set 'worktree.manager' to 'git-scripts' or 'worktrunk'" }
     }
-    if ($LASTEXITCODE -ne 0) { throw "$backend $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "$manager $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
     $output
 }
 
@@ -162,7 +163,7 @@ function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
 
 # --- the worker lifecycle ---------------------------------------------------------------------------------
 # The steps and their order are fixed here. What differs between Claude and Codex is in the hooks each agent script
-# defines (see the hooks section of slice-claude and slice-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
+# defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
 
 function Start-Worker {
     Assert-TaskCommitted
@@ -170,8 +171,8 @@ function Start-Worker {
     $orchestrator = Get-OrchestratorName
     $branch = Get-WorkerBranch $card
     $worktree = Get-WorkerWorktree $card
-    if ((Test-WorkerExists $card) -or (Test-Path $worktree)) { Fail "worker '$name' already exists (slice.ps1 done $Task removes it)" }
-    $prompt = Get-Prompt (Get-CardTitle $sliceFile) (Get-TaskField $sliceFile 'id') (Get-TaskPath) $name (Get-CodeReviewInstruction) (Get-ReportInstruction $orchestrator)
+    if ((Test-WorkerExists $card) -or (Test-Path $worktree)) { Fail "worker '$name' already exists (wrangle.ps1 done $Task removes it)" }
+    $prompt = Get-Prompt (Get-CardTitle $cardFile) (Get-TaskField $cardFile 'id') (Get-TaskPath) $name (Get-CodeReviewInstruction) (Get-ReportInstruction $orchestrator)
     Write-Host "start '$name' in $worktree (branch $branch, orchestrator $orchestrator)"
     if ($DryRun) { Write-Host '--- prompt ---'; Write-Host $prompt; return }
 
@@ -188,7 +189,7 @@ function Start-Worker {
 function Resume-Worker {
     $card = Get-CurrentCard
     $worktree = Get-WorkerWorktree $card
-    if (-not (Test-WorkerExists $card)) { Fail "no worker named '$name' to resume (use slice.ps1 start)" }
+    if (-not (Test-WorkerExists $card)) { Fail "no worker named '$name' to resume (use wrangle.ps1 start)" }
     $running = Test-WorkerRunning $card
     if ($running) { Fail "'$name' is $running" }
     if (-not (Test-Path $worktree -PathType Container)) { Fail "no worktree at $worktree" }
@@ -266,7 +267,7 @@ function Get-KickoffTemplate {
     if (-not $KickoffModes.Contains([string]$mode)) { Fail "config.json 'mode' must be one of $($KickoffModes.Keys -join ', '), not '$mode'" }
     $text = Get-Content (Join-Path $KickoffDir 'KICKOFF.md') -Raw
     foreach ($part in $KickoffModes[$mode]) { $text += Get-Content (Join-Path $KickoffDir "KICKOFF_$part.md") -Raw }
-    $custom = Join-Path (Get-OrchestrationDir) 'KICKOFF_CUSTOM.md'
+    $custom = Join-Path (Get-OrcliteDir) 'KICKOFF_CUSTOM.md'
     if (Test-Path $custom) { $text += Get-Content $custom -Raw }
     $text
 }
@@ -305,7 +306,7 @@ function Get-Prompt([string]$Title, [string]$Id, [string]$TaskPath, [string]$Nam
 
 # The path of the task file as the worker sees it, relative to the repo root.
 function Get-TaskPath {
-    (Join-Path (Get-Config).tasksDir (Split-Path $sliceFile -Leaf)) -replace '\\', '/'
+    (Join-Path (Get-Config).tasksDir (Split-Path $cardFile -Leaf)) -replace '\\', '/'
 }
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
@@ -317,8 +318,8 @@ function Get-MainBranch {
 # The worker's worktree is made from the committed main branch, so a task that is untracked or edited but not committed
 # (promoting a draft or editing a task leaves it that way) would be missing or stale there.
 function Assert-TaskCommitted {
-    if (git -C $repo status --porcelain -- $sliceFile) {
-        Fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($sliceFile)"
+    if (git -C $repo status --porcelain -- $cardFile) {
+        Fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($cardFile)"
     }
 }
 
@@ -364,7 +365,7 @@ function Get-AllCards {
 
 # The task for the id given on the command line, in the same shape as Get-AllCards.
 function Get-CurrentCard {
-    [pscustomobject]@{ Name = $name; WorktreeName = $worktreeName; File = (Split-Path $sliceFile -Leaf) }
+    [pscustomobject]@{ Name = $name; WorktreeName = $worktreeName; File = (Split-Path $cardFile -Leaf) }
 }
 
 # True if the task's status is Done on $Target (origin/<main>), where the worker's own commit puts it. A branch with no
@@ -375,12 +376,12 @@ function Test-CardDone($Card, [string]$Target) {
     [bool](Get-Frontmatter $text | Where-Object { $_ -match '^status:\s*Done\s*$' })
 }
 
-# Sets $repo (the repo this script is in), $sliceFile (the task file for CARD-40 / card-040 / 40), $name and
+# Sets $repo (the repo this script is in), $cardFile (the task file for CARD-40 / card-040 / 40), $name and
 # $worktreeName. Session, worktree and branch are named after the padded id (card-040): short enough for the Windows
 # 260-character path limit that node_modules would otherwise hit.
 function Initialize-Task([string]$Task) {
     Initialize-Repo
-    $script:sliceFile = Resolve-TaskFile $Task (Get-Config)
-    $script:name = (Split-Path $sliceFile -Leaf) -replace '^(card-\d+) - .*$', '$1'
+    $script:cardFile = Resolve-TaskFile $Task (Get-Config)
+    $script:name = (Split-Path $cardFile -Leaf) -replace '^(card-\d+) - .*$', '$1'
     $script:worktreeName = $name
 }

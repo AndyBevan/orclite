@@ -1,16 +1,16 @@
-# slice-clean-remote.ps1 against a throwaway local bare remote (real git, real pushes and deletions). Run through run-tests.ps1.
+# wrangle-clean-remote.ps1 against a throwaway local bare remote (real git, real pushes and deletions). Run through run-tests.ps1.
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
-    New-KitRepo
-    $cleanRemote = "$SliceScripts/slice-clean-remote.ps1"
+    . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
+    New-OrcliteRepo
+    $cleanRemote = "$WrangleScripts/wrangle-clean-remote.ps1"
 }
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
+Describe "wrangle-clean-remote [$env:ORCLITE_FLAVOR]" {
     # origin has main, a branch already merged into main ('old') and one that is not ('newwork').
     BeforeEach {
-        Set-Location $KitTest.Repo
+        Set-Location $OrcliteTest.Repo
         Add-Origin
         git branch old
         git push -q origin old
@@ -25,7 +25,7 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
         Reset-Config
     }
 
-    Describe 'slice-clean-remote' {
+    Describe 'wrangle-clean-remote' {
         It 'the report lists the merged branch, not the unmerged one, and deletes nothing' {
             $r = Invoke-Script $cleanRemote
             $r.Code | Should -Be 0
@@ -36,8 +36,8 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
         }
 
         It 'works from another folder' {
-            Push-Location $KitTest.Root
-            try { $r = Invoke-Script (Join-Path $KitTest.Repo $cleanRemote) }
+            Push-Location $OrcliteTest.Root
+            try { $r = Invoke-Script (Join-Path $OrcliteTest.Repo $cleanRemote) }
             finally { Pop-Location }
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'merged\s+old'
@@ -71,7 +71,7 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
         }
 
         It 'stops when the fetch fails' {
-            git remote set-url origin (Join-Path $KitTest.Root 'missing.git')
+            git remote set-url origin (Join-Path $OrcliteTest.Root 'missing.git')
             $r = Invoke-Script $cleanRemote '-Apply'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'could not fetch'
@@ -116,11 +116,11 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
             $tip = git rev-parse origin/old
             $r = Invoke-Script $cleanRemote '-Apply'
             $r.Code | Should -Be 0
-            git rev-parse refs/slice-clean-remote/old | Should -Be $tip
+            git rev-parse refs/wrangle-clean-remote/old | Should -Be $tip
         }
 
         It 'rejects a remote with a different push URL' {
-            git remote set-url --push origin (Join-Path $KitTest.Root 'other.git')
+            git remote set-url --push origin (Join-Path $OrcliteTest.Root 'other.git')
             $r = Invoke-Script $cleanRemote
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'matching fetch and push URL'

@@ -1,1 +1,1 @@
-pre-start = "pwsh -NoProfile -File ./.orchestrator/hooks/post-worktree-create.ps1"
+pre-start = "pwsh -NoProfile -File ./.orclite/hooks/post-worktree-create.ps1"

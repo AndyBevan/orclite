@@ -2,8 +2,8 @@
 .SYNOPSIS
     Runs once in a new worker worktree, before the worker starts. Put the repo's own worktree setup here.
 .DESCRIPTION
-    Runs with the new worktree as the current folder, and takes no arguments. It is called by git-wt.ps1 (the default
-    backend), or by Worktrunk's pre-start hook (.config/wt.toml) when the git-wt backend is used. A nonzero exit fails
+    Runs with the new worktree as the current folder, and takes no arguments. It is called by git-wt.ps1 (the git-scripts manager),
+    or by Worktrunk's pre-start hook (.config/wt.toml) when the worktrunk manager is used. A nonzero exit fails
     the start. The two lines below are examples, commented out because most repos need neither. Uncomment and edit
     what you need.
 #>

@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Launch and manage one background Claude worker per Backlog.md task (card). Run through slice.ps1.
+    Launch and manage one background Claude worker per Backlog.md task (card). Run through wrangle.ps1.
 
 .DESCRIPTION
     The task is given by id: CARD-40, card-040 or 40 (the number is matched ignoring zero padding). The worker,
     its session, its worktree and its branch are all named after the padded id (card-040), which also keeps
     paths under the Windows length limit. The prompt comes from ../kickoff and the settings from
-    .orchestrator/config.json. The repo is the one that contains this script.
+    .orclite/config.json. The repo is the one that contains this script.
 
       start   Fill KICKOFF.md from the task and launch a worker in its own worktree. The model comes from a
               'model-<name>' label on the task, else 'defaultWorkerModel' in config.json, else nothing
@@ -20,8 +20,8 @@
               uncommitted changes, the branch is not merged into origin/<main>, or the card is not marked Done there.
 
 .EXAMPLE
-    slice-claude.ps1 start CARD-40
-    slice-claude.ps1 logs  card-040
+    wrangle-claude.ps1 start CARD-40
+    wrangle-claude.ps1 logs  card-040
 #>
 #requires -Version 7.3
 param(
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 
 # --- helpers ---------------------------------------------------------------
 
-. (Join-Path $PSScriptRoot 'slice-common.ps1')
+. (Join-Path $PSScriptRoot 'wrangle-common.ps1')
 
 # Every session on this machine, read once per run (Read-Sessions refreshes it). Fails the whole run if 'claude agents' fails:
 # "no sessions" must never be guessed from an error.
@@ -147,7 +147,7 @@ function Invoke-Claude([string]$Dir, [string[]]$ClaudeArgs) {
     }
 }
 
-# --- hooks: what slice-common calls; each agent script supplies its own -------------------
+# --- hooks: what wrangle-common calls; each agent script supplies its own -------------------
 
 function Get-WorkerBranch($Card) { "$(Get-BranchPrefix)$($Card.WorktreeName)" }
 
@@ -170,7 +170,7 @@ function Get-OrchestratorName {
 
 # Starts Claude in the worktree. Returns the "backgrounded" line; throws if no session started.
 function Start-Agent([string]$Worktree, [string]$Prompt) {
-    $model = Get-WorkerModel $sliceFile (Get-Config)
+    $model = Get-WorkerModel $cardFile (Get-Config)
     $claudeArgs = @('--bg', '--name', $name, '--dangerously-skip-permissions')
     if ($model) { $claudeArgs += @('--model', $model) }
     $output = Invoke-Claude $Worktree ($claudeArgs + $Prompt)

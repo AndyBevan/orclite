@@ -30,9 +30,9 @@ $PSNativeCommandArgumentPassing = 'Standard'
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 if (-not $RepoRoot) { $RepoRoot = Get-RepoRoot }
 if (-not (Test-Path (Join-Path $RepoRoot 'backlog/config.yml'))) {
-    $setup = Join-Path $PSScriptRoot '../slicemaster/scripts/setup-repo.ps1'
+    $setup = Join-Path $PSScriptRoot '../card-wrangler/scripts/setup-repo.ps1'
     if (Test-Path $setup) { throw "This repo is not set up (backlog/ is missing). Run once: pwsh $((Resolve-Path $setup).Path) -Target $RepoRoot" }
-    throw 'This repo is not set up (backlog/ is missing). Install the slicemaster skill and run its scripts/setup-repo.ps1 once (see INSTALL.md, After installing).'
+    throw 'This repo is not set up (backlog/ is missing). Install the card-wrangler skill and run its scripts/setup-repo.ps1 once (see INSTALL.md, After installing).'
 }
 Set-Location $RepoRoot
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Launch and manage one background Claude worker per Backlog.md task (card). Run through slice.sh. The sh twin of
-# slice-claude.ps1.
+# Launch and manage one background Claude worker per Backlog.md task (card). Run through wrangle.sh. The sh twin of
+# wrangle-claude.ps1.
 #
-# Usage: slice-claude.sh <verb> [<task>] [--message <text>] [--orchestrator <name>] [--dry-run]
+# Usage: wrangle-claude.sh <verb> [<task>] [--message <text>] [--orchestrator <name>] [--dry-run]
 #
 # The task is given by id: CARD-40, card-040 or 40 (the number is matched ignoring zero padding). The worker, its session,
 # its worktree and its branch are all named after the padded id (card-040). The prompt comes from ../kickoff and the
-# settings from .orchestrator/config.json. The repo is the one that contains this script.
+# settings from .orclite/config.json. The repo is the one that contains this script.
 #
 #   start   Fill KICKOFF.md from the task and launch a worker in its own worktree. The model comes from a 'model-<name>'
 #           label on the task, else 'defaultWorkerModel' in config.json, else nothing is passed (the user's
@@ -24,10 +24,10 @@
 # launched from, so it is only needed when run outside a session. --dry-run prints what would run and changes nothing.
 #
 # Examples:
-#   slice-claude.sh start CARD-40
-#   slice-claude.sh logs card-040
+#   wrangle-claude.sh start CARD-40
+#   wrangle-claude.sh logs card-040
 
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/slice-common.sh"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/wrangle-common.sh"
 parse_args "$@"
 
 # --- helpers ---------------------------------------------------------------
@@ -91,7 +91,7 @@ task_model_label() {
                 if [[ $item =~ ^model-(.+)$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
             done < <(printf '%s\n' "$labels" | tr ',' '\n')
         fi
-    done < <(frontmatter < "$SLICE_FILE")
+    done < <(frontmatter < "$CARD_FILE")
 }
 
 is_known_model() { [[ $1 =~ ^(haiku|sonnet|opus|fable|claude-[a-z0-9.-]+)$ ]]; }
@@ -105,7 +105,7 @@ worker_model() {
     [ -n "$model" ] || model=$(cfg .defaultWorkerModel)
     [ -n "$model" ] || return 0
     if ! is_known_model "$model"; then
-        echo "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $SLICE_FILE or in 'defaultWorkerModel' in config.json"
+        echo "model '$model' is not recognised (use haiku, sonnet, opus, fable or a full claude-... model id); set it with a 'model-<name>' label on $CARD_FILE or in 'defaultWorkerModel' in config.json"
         return 1
     fi
     printf '%s' "$model"
@@ -126,7 +126,7 @@ invoke_claude() {
     (cd "$dir" && claude "$@" 2>&1)
 }
 
-# --- hooks: what slice-common calls; each agent script supplies its own -------------------
+# --- hooks: what wrangle-common calls; each agent script supplies its own -------------------
 
 worker_branch() { printf '%s%s' "$(branch_prefix)" "$1"; }
 
