@@ -7,7 +7,7 @@ BeforeAll {
     $installed = Install-Kit
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orchestrator/config.json -Raw
+    $KitTest.Config = Get-Content .orclite/config.json -Raw
 }
 
 AfterAll { Remove-ScratchRepo }
@@ -30,13 +30,13 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
                 Test-Path ".claude/skills/card-new/card-new.$ext" | Should -BeTrue -Because $ext
             }
         }
-        It 'setup puts only the hooks of the chosen flavour in .orchestrator/hooks' {
-            Get-ChildItem .orchestrator/hooks -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
+        It 'setup puts only the hooks of the chosen flavour in .orclite/hooks' {
+            Get-ChildItem .orclite/hooks -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
         }
         It 'installs the scripts of the chosen flavour' {
             Test-Path ".claude/skills/card-wrangler/scripts/wrangle.$KitFlavor" | Should -BeTrue
             Test-Path ".claude/skills/card-new/card-new.$KitFlavor" | Should -BeTrue
-            Test-Path ".orchestrator/hooks/post-worktree-create.$KitFlavor" | Should -BeTrue
+            Test-Path ".orclite/hooks/post-worktree-create.$KitFlavor" | Should -BeTrue
         }
         It 'the docs show the commands of both flavours, so the same files work for either' {
             $skill = Get-Content .claude/skills/card-wrangler/SKILL.md -Raw
@@ -45,7 +45,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
             (Get-Content .claude/skills/card-new/SKILL.md -Raw) | Should -Match 'card-new\.sh'
         }
         It 'the sh scripts are executable' -Skip:($KitFlavor -ne 'sh' -or $IsWindows) {
-            foreach ($f in Get-ChildItem .claude, .orchestrator -Recurse -File -Filter *.sh) { (bash -c "test -x '$($f.FullName)' && echo yes") | Should -Be 'yes' -Because $f.Name }
+            foreach ($f in Get-ChildItem .claude, .orclite -Recurse -File -Filter *.sh) { (bash -c "test -x '$($f.FullName)' && echo yes") | Should -Be 'yes' -Because $f.Name }
         }
     }
 
@@ -60,7 +60,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
         }
 
         It 'appends KICKOFF_CUSTOM.md when the repo has one' {
-            $custom = Join-Path $KitTest.Repo '.orchestrator/KICKOFF_CUSTOM.md'
+            $custom = Join-Path $KitTest.Repo '.orclite/KICKOFF_CUSTOM.md'
             [IO.File]::WriteAllText($custom, "`nCUSTOM-MARKER`n")
             try { $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun' }
             finally { Remove-Item $custom }
@@ -100,7 +100,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
 
     Describe 'pre-push-check stub' {
         It 'fails with a stub message until the repo fills it in' {
-            $r = Invoke-Script .orchestrator/hooks/pre-push-check.ps1
+            $r = Invoke-Script .orclite/hooks/pre-push-check.ps1
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'is a stub'
         }

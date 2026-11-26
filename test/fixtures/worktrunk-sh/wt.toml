@@ -1,1 +1,1 @@
-pre-start = "bash ./.orchestrator/hooks/post-worktree-create.sh"
+pre-start = "bash ./.orclite/hooks/post-worktree-create.sh"

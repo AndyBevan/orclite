@@ -31,7 +31,7 @@ Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs you
 
 The skills carry both flavours of every script, and the two behave the same and are tested by the same suite. Setup
 (`setup-repo.ps1 -Flavor ps1|sh`, `setup-repo.sh --flavor sh|ps1`) picks which flavour of the repo's own hook scripts in
-`.orchestrator/` it creates.
+`.orclite/` it creates.
 
 ## Quick start
 
@@ -44,13 +44,13 @@ Set up orclite in this git repo.
 1. Ask me which agent I use: Claude Code, Codex, or both.
 2. Install the skills: `npx skills add AndyBevan/orclite -a claude-code --copy -y`. For Codex use `-a codex` instead, and for both give both flags.
 3. Run `pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
-4. Configure `.orchestrator/config.json`:
+4. Configure `.orclite/config.json`:
    - Ask me for the repo's conventions file, AGENTS.md or CLAUDE.md, and set `conventionsFile` to it.
    - Ask me for the mode and set `mode` to it:
      - MINIMAL: the worker builds the card and reports back when done (no merge or scripts executed on complete).
      - FULL_AUTO_LOCAL: the worker also runs the checks (pre-push-check) and a code review, then merges to the main branch and pushes.
      - NOREPORT: the worker builds the card and finishes without sending a report.
-5. Set up `.orchestrator/hooks/post-worktree-create.ps1`:
+5. Set up `.orclite/hooks/post-worktree-create.ps1`:
    - Ask me whether a new worktree needs setup, such as copying a .env or installing dependencies.
    - If it does, add that to the file.
 6. Tell me what you did.
@@ -65,7 +65,7 @@ Then, in your agent session:
 
 ## Configuration
 
-Your repo's settings live in `.orchestrator/config.json`:
+Your repo's settings live in `.orclite/config.json`:
 
 | Key | Meaning |
 |---|---|

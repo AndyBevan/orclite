@@ -193,7 +193,7 @@ Describe "worker safety [$env:KIT_FLAVOR]" {
         }
 
         It 'clean fails when the config has no tasksDir' {
-            Set-Content .orchestrator/config.json '{}'
+            Set-Content .orclite/config.json '{}'
             $r = Invoke-WrangleClaude 'clean', '-DryRun'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'tasksDir'

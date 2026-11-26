@@ -3,7 +3,7 @@
 #
 # Usage: git-wt.sh <create|list|remove> [--repo <folder>] [--branch <name>] [--base <ref>] [--path <dir>] [--delete-branch]
 #
-#   create  makes a branch (--branch) and a worktree for it (--path), then runs .orchestrator/hooks/post-worktree-create.sh if it
+#   create  makes a branch (--branch) and a worktree for it (--path), then runs .orclite/hooks/post-worktree-create.sh if it
 #           exists. If the hook fails the worktree is left in place and this script fails. Prints {"branch","path"}.
 #   list    prints every worktree of the repo, the main checkout first: [{"path","head","branch","isMain"}, ...]
 #   remove  removes the worktree at --path. Refuses one with uncommitted changes. The branch is kept unless --delete-branch is
@@ -74,7 +74,7 @@ add_worktree() {
     local worktree_path hook
     worktree_path=$(normalize_path "$path" "$repo_dir")
     git -C "$repo_dir" worktree add -q -b "$branch" "$worktree_path" "$base" >/dev/null || die "git worktree add failed"
-    hook="$(get_repo_root)/.orchestrator/hooks/post-worktree-create.sh"
+    hook="$(get_repo_root)/.orclite/hooks/post-worktree-create.sh"
     if [ -f "$hook" ]; then
         # The hook runs in the new worktree and takes no arguments. Its output goes to stderr, so it never mixes with what
         # this script prints.

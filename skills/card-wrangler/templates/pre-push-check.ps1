@@ -10,4 +10,4 @@
       - exit 0 when every check passed and 1 when any failed.
     Until you do, it fails with the message below.
 #>
-throw 'pre-push-check.ps1 is a stub: put this repo''s checks in .orchestrator/hooks/pre-push-check.ps1.'
+throw 'pre-push-check.ps1 is a stub: put this repo''s checks in .orclite/hooks/pre-push-check.ps1.'

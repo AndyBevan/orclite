@@ -113,26 +113,26 @@ function New-KitRepo {
     if (-not (Install-Kit)) { throw 'setup-repo failed' }
     New-TestCard
     Set-ConfigValue 'agent' 'codex'
-    $KitTest.Config = Get-Content .orchestrator/config.json -Raw
+    $KitTest.Config = Get-Content .orclite/config.json -Raw
 }
 
-function Reset-Config { Set-Content .orchestrator/config.json $KitTest.Config -NoNewline }
+function Reset-Config { Set-Content .orclite/config.json $KitTest.Config -NoNewline }
 
 function Set-ConfigValue([string]$Name, [object]$Value) {
-    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orclite/config.json -Raw | ConvertFrom-Json
     $json | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orclite/config.json
 }
 
 function Set-WorktreeValue([string]$Name, [string]$Value) {
-    $json = Get-Content .orchestrator/config.json -Raw | ConvertFrom-Json
+    $json = Get-Content .orclite/config.json -Raw | ConvertFrom-Json
     $json.worktree | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force
-    $json | ConvertTo-Json -Depth 5 | Set-Content .orchestrator/config.json
+    $json | ConvertTo-Json -Depth 5 | Set-Content .orclite/config.json
 }
 
 # The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
 # (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
-function Get-HookPath { Join-Path $KitTest.Repo ".orchestrator/hooks/post-worktree-create.$KitFlavor" }
+function Get-HookPath { Join-Path $KitTest.Repo ".orclite/hooks/post-worktree-create.$KitFlavor" }
 
 function Set-Hook([string]$Body) {
     [IO.File]::WriteAllText((Get-HookPath), $(if ($KitFlavor -eq 'sh') { $Body -replace "`r`n", "`n" } else { $Body }))

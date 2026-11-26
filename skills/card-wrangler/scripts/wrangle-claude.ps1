@@ -6,7 +6,7 @@
     The task is given by id: CARD-40, card-040 or 40 (the number is matched ignoring zero padding). The worker,
     its session, its worktree and its branch are all named after the padded id (card-040), which also keeps
     paths under the Windows length limit. The prompt comes from ../kickoff and the settings from
-    .orchestrator/config.json. The repo is the one that contains this script.
+    .orclite/config.json. The repo is the one that contains this script.
 
       start   Fill KICKOFF.md from the task and launch a worker in its own worktree. The model comes from a
               'model-<name>' label on the task, else 'defaultWorkerModel' in config.json, else nothing

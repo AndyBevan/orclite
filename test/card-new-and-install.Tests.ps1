@@ -113,12 +113,12 @@ Describe "setup-repo [$env:KIT_FLAVOR]" {
         (Invoke-SetupRepo (Join-Path $KitTest.Root 'nothing-here')).Code | Should -Not -Be 0
     }
 
-    It 'puts the hooks of the other flavour in .orchestrator/hooks on request' {
+    It 'puts the hooks of the other flavour in .orclite/hooks on request' {
         $other = if ($KitFlavor -eq 'sh') { 'ps1' } else { 'sh' }
         $r = Install-Into @($(if ($KitFlavor -eq 'sh') { '--flavor' } else { '-Flavor' }), $other)
         $r.Code | Should -Be 0 -Because $r.Text
-        Test-Path (Join-Path $r.Dir ".orchestrator/hooks/post-worktree-create.$other") | Should -BeTrue
-        Test-Path (Join-Path $r.Dir ".orchestrator/hooks/post-worktree-create.$KitFlavor") | Should -BeFalse
+        Test-Path (Join-Path $r.Dir ".orclite/hooks/post-worktree-create.$other") | Should -BeTrue
+        Test-Path (Join-Path $r.Dir ".orclite/hooks/post-worktree-create.$KitFlavor") | Should -BeFalse
     }
 
     It 'fails when backlog-config.yml is missing from the templates' -Skip:($KitFlavor -ne 'sh') {

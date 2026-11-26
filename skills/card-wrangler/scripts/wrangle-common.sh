@@ -3,7 +3,7 @@
 # Needs bash 3.2 or later, git and jq (jq reads config.json and the agents' JSON).
 #
 # This kit lives in .claude/skills/card-wrangler/ (scripts/ and kickoff/). What the repo owns and edits is in
-# .orchestrator/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
+# .orclite/ at the repo root: config.json, post-worktree-create.sh, pre-push-check.sh and
 # KICKOFF_CUSTOM.md.
 #
 # Conventions: a function that can fail the whole run calls `fail`; a yes/no function returns 0 or 1; a function that
@@ -15,7 +15,7 @@ shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} repla
 
 WRANGLE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$WRANGLE_SCRIPTS_DIR/repo-root.sh"
-ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orchestrator"
+ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orclite"
 KICKOFF_DIR="$(dirname "$WRANGLE_SCRIPTS_DIR")/kickoff"
 CONFIG_FILE="$ORCHESTRATION_DIR/config.json"
 
