@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Launch and manage one background Codex worker per Backlog.md task (card). Run through slice.sh. The sh twin of
-# slice-codex.ps1.
+# Launch and manage one background Codex worker per Backlog.md task (card). Run through wrangle.sh. The sh twin of
+# wrangle-codex.ps1.
 #
-# Usage: slice-codex.sh <verb> [<task>] [--message <text>] [--dry-run]
+# Usage: wrangle-codex.sh <verb> [<task>] [--message <text>] [--dry-run]
 #
-# Same idea as slice-claude.sh, but Codex has no background-session manager here, so this script makes the worktree itself
+# Same idea as wrangle-claude.sh, but Codex has no background-session manager here, so this script makes the worktree itself
 # and tracks the worker process. The prompt comes from ../kickoff and the settings from
 # .orchestrator/config.json. The repo is the one that contains this script. Codex ignores any 'model-<name>'
 # label on the task.
 #
 # The worktree is a sibling folder (<repo>-card-040-codex) on branch card-040-codex, so it never clashes with a Claude
-# worker on the same card. Worker state (prompt, events, errors, pid) is in <git dir>/slice-workers/<card>, which git never
+# worker on the same card. Worker state (prompt, events, errors, pid) is in <git dir>/wrangle-workers/<card>, which git never
 # tracks.
 #
 #   start   Fill KICKOFF.md from the task and launch a worker. Run it from a Codex session (it reads CODEX_THREAD_ID): the
@@ -25,20 +25,20 @@
 #           there.
 #
 # Examples:
-#   slice-codex.sh start CARD-40
-#   slice-codex.sh logs card-040
+#   wrangle-codex.sh start CARD-40
+#   wrangle-codex.sh logs card-040
 
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/slice-common.sh"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/wrangle-common.sh"
 parse_args "$@"
 
 # --- helpers ---------------------------------------------------------------
 
-# The folder holding worker state (prompt, events, errors, pid) for card $1: <git dir>/slice-workers/<card>, which git
+# The folder holding worker state (prompt, events, errors, pid) for card $1: <git dir>/wrangle-workers/<card>, which git
 # never tracks.
 state_dir() {
     local gitdir
     gitdir=$(git -C "$REPO" rev-parse --git-common-dir)
-    printf '%s/slice-workers/%s' "$(normalize_path "$gitdir" "$REPO")" "$1"
+    printf '%s/wrangle-workers/%s' "$(normalize_path "$gitdir" "$REPO")" "$1"
 }
 
 # The Codex session (thread) id, from the first thread.started event in the events file $1. Nothing if there is none.
@@ -89,7 +89,7 @@ code_review_instruction() { printf '`codex review --base %s`' "$(main_branch)"; 
 # Fills <report-to> in KICKOFF.md.
 report_instruction() { printf 'run `codex queue --thread %s --message <text>` to send a message' "$1"; }
 
-# --- hooks: what slice-common calls; each agent script supplies its own -------------------
+# --- hooks: what wrangle-common calls; each agent script supplies its own -------------------
 
 worker_branch() { printf '%s-codex' "$1"; }
 

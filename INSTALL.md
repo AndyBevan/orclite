@@ -19,7 +19,7 @@
    pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1
    ```
 
-`slice.ps1` and `card-new.ps1` stop with this same instruction if you skip step 2.
+`wrangle.ps1` and `card-new.ps1` stop with this same instruction if you skip step 2.
 
 # Install Options
 

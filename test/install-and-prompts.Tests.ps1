@@ -26,7 +26,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
 
         It 'the skills carry the scripts of both flavours' {
             foreach ($ext in 'ps1', 'sh') {
-                Test-Path ".claude/skills/card-wrangler/scripts/slice.$ext" | Should -BeTrue -Because $ext
+                Test-Path ".claude/skills/card-wrangler/scripts/wrangle.$ext" | Should -BeTrue -Because $ext
                 Test-Path ".claude/skills/card-new/card-new.$ext" | Should -BeTrue -Because $ext
             }
         }
@@ -34,14 +34,14 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
             Get-ChildItem .orchestrator/hooks -File | Where-Object { $_.Name -match "\.$other$" } | Should -BeNullOrEmpty
         }
         It 'installs the scripts of the chosen flavour' {
-            Test-Path ".claude/skills/card-wrangler/scripts/slice.$KitFlavor" | Should -BeTrue
+            Test-Path ".claude/skills/card-wrangler/scripts/wrangle.$KitFlavor" | Should -BeTrue
             Test-Path ".claude/skills/card-new/card-new.$KitFlavor" | Should -BeTrue
             Test-Path ".orchestrator/hooks/post-worktree-create.$KitFlavor" | Should -BeTrue
         }
         It 'the docs show the commands of both flavours, so the same files work for either' {
             $skill = Get-Content .claude/skills/card-wrangler/SKILL.md -Raw
-            $skill | Should -Match 'slice\.ps1'
-            $skill | Should -Match 'slice\.sh'
+            $skill | Should -Match 'wrangle\.ps1'
+            $skill | Should -Match 'wrangle\.sh'
             (Get-Content .claude/skills/card-new/SKILL.md -Raw) | Should -Match 'card-new\.sh'
         }
         It 'the sh scripts are executable' -Skip:($KitFlavor -ne 'sh' -or $IsWindows) {
@@ -52,8 +52,8 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
     Describe 'start -DryRun' {
         It 'builds a complete prompt for <agent>' -ForEach @(@{ Agent = 'claude' }, @{ Agent = 'codex' }) {
             Set-ConfigValue 'agent' $Agent
-            $r = if ($Agent -eq 'claude') { Invoke-SliceClaude 'start', 'CARD-001', '-Orchestrator', 'test-orchestrator', '-DryRun' }
-                 else { Invoke-Slice 'start', 'CARD-001', '-DryRun' }
+            $r = if ($Agent -eq 'claude') { Invoke-WrangleClaude 'start', 'CARD-001', '-Orchestrator', 'test-orchestrator', '-DryRun' }
+                 else { Invoke-Wrangle 'start', 'CARD-001', '-DryRun' }
             $r.Code | Should -Be 0 -Because $r.Text
             $r.Text | Should -Match 'Build CARD-001'
             $r.Text | Should -Not -Match $unfilled
@@ -62,7 +62,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
         It 'appends KICKOFF_CUSTOM.md when the repo has one' {
             $custom = Join-Path $KitTest.Repo '.orchestrator/KICKOFF_CUSTOM.md'
             [IO.File]::WriteAllText($custom, "`nCUSTOM-MARKER`n")
-            try { $r = Invoke-Slice 'start', 'CARD-001', '-DryRun' }
+            try { $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun' }
             finally { Remove-Item $custom }
             $r.Text | Should -Match 'CUSTOM-MARKER'
         }
@@ -73,7 +73,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
             @{ Mode = 'NOREPORT'; Expected = 'Send no message' }
         ) {
             Set-ConfigValue 'mode' $Mode
-            $r = Invoke-Slice 'start', 'CARD-001', '-DryRun'
+            $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Not -Match $unfilled
             $r.Text | Should -Match $Expected
@@ -84,7 +84,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
             $file = Join-Path $KitTest.Repo '.claude/skills/card-wrangler/kickoff/KICKOFF.md'
             $saved = Get-Content $file -Raw
             Remove-Item $file
-            try { $r = Invoke-Slice 'start', 'CARD-001', '-DryRun' }
+            try { $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun' }
             finally { [IO.File]::WriteAllText($file, $saved) }
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'KICKOFF\.md'
@@ -92,7 +92,7 @@ Describe "install and prompts [$env:KIT_FLAVOR]" {
 
         It 'an unknown mode fails and names it' {
             Set-ConfigValue 'mode' 'NOSUCHMODE'
-            $r = Invoke-Slice 'start', 'CARD-001', '-DryRun'
+            $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'NOSUCHMODE'
         }

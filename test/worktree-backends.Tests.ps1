@@ -20,7 +20,7 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
     Describe 'default backend (git-wt-ps1 or git-wt-sh): switch, list, remove' {
         BeforeAll {
             Set-Hook $RecordingHook
-            $backend = "$SliceScripts/git-wt-ps1-compat.ps1"
+            $backend = "$WrangleScripts/git-wt-ps1-compat.ps1"
             $path = Join-Path $KitTest.Root 'wt-backend'
             $switched = Invoke-Script $backend @('-C', $KitTest.Repo, 'switch', 'backend-test', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
         }
@@ -65,7 +65,7 @@ Describe "worktree backends [$env:KIT_FLAVOR]" {
         It 'makes switch exit nonzero' {
             Set-Hook 'exit 1'
             $path = Join-Path $KitTest.Root 'wt-backend-fail'
-            $r = Invoke-Script "$SliceScripts/git-wt-ps1-compat.ps1" @('-C', $KitTest.Repo, 'switch', 'backend-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
+            $r = Invoke-Script "$WrangleScripts/git-wt-ps1-compat.ps1" @('-C', $KitTest.Repo, 'switch', 'backend-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
             git worktree remove --force --force $path 2>$null
             git branch -D backend-fail 2>$null | Out-Null
             $r.Code | Should -Not -Be 0

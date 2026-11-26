@@ -4,12 +4,12 @@
 
 .DESCRIPTION
     Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestrator/config.json and runs
-    slice-claude.ps1 or slice-codex.ps1 with the same arguments. The task is given by id: CARD-40, card-040 or 40.
+    wrangle-claude.ps1 or wrangle-codex.ps1 with the same arguments. The task is given by id: CARD-40, card-040 or 40.
     See those scripts for what each verb does.
 
 .EXAMPLE
-    slice.ps1 start CARD-40
-    slice.ps1 logs  card-040
+    wrangle.ps1 start CARD-40
+    wrangle.ps1 logs  card-040
 #>
 #requires -Version 7.3
 param(
@@ -44,5 +44,5 @@ $config = Get-Content $configPath -Raw | ConvertFrom-Json
 $agent = if ($config.PSObject.Properties['agent']) { $config.agent } else { 'claude' }
 if ($agent -notin 'claude', 'codex') { Write-Host "FAIL: config.json 'agent' must be 'claude' or 'codex', got '$agent'" -ForegroundColor Red; exit 1 }
 
-& (Join-Path $PSScriptRoot "slice-$agent.ps1") @PSBoundParameters
+& (Join-Path $PSScriptRoot "wrangle-$agent.ps1") @PSBoundParameters
 exit $LASTEXITCODE

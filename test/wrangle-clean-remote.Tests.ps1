@@ -1,13 +1,13 @@
-# slice-clean-remote.ps1 against a throwaway local bare remote (real git, real pushes and deletions). Run through run-tests.ps1.
+# wrangle-clean-remote.ps1 against a throwaway local bare remote (real git, real pushes and deletions). Run through run-tests.ps1.
 BeforeAll {
     . (Join-Path $PSScriptRoot 'kit-test-helpers.ps1')
     New-KitRepo
-    $cleanRemote = "$SliceScripts/slice-clean-remote.ps1"
+    $cleanRemote = "$WrangleScripts/wrangle-clean-remote.ps1"
 }
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
+Describe "wrangle-clean-remote [$env:KIT_FLAVOR]" {
     # origin has main, a branch already merged into main ('old') and one that is not ('newwork').
     BeforeEach {
         Set-Location $KitTest.Repo
@@ -25,7 +25,7 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
         Reset-Config
     }
 
-    Describe 'slice-clean-remote' {
+    Describe 'wrangle-clean-remote' {
         It 'the report lists the merged branch, not the unmerged one, and deletes nothing' {
             $r = Invoke-Script $cleanRemote
             $r.Code | Should -Be 0
@@ -116,7 +116,7 @@ Describe "slice-clean-remote [$env:KIT_FLAVOR]" {
             $tip = git rev-parse origin/old
             $r = Invoke-Script $cleanRemote '-Apply'
             $r.Code | Should -Be 0
-            git rev-parse refs/slice-clean-remote/old | Should -Be $tip
+            git rev-parse refs/wrangle-clean-remote/old | Should -Be $tip
         }
 
         It 'rejects a remote with a different push URL' {

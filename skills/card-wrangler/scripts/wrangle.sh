@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Launch and manage one background worker per Backlog.md task (card), on Claude or Codex. The sh twin of slice.ps1.
+# Launch and manage one background worker per Backlog.md task (card), on Claude or Codex. The sh twin of wrangle.ps1.
 #
 # Reads 'agent' ('claude' or 'codex'; default 'claude') from .orchestrator/config.json and runs
-# slice-claude.sh or slice-codex.sh with the same arguments. The task is given by id: CARD-40, card-040 or 40.
+# wrangle-claude.sh or wrangle-codex.sh with the same arguments. The task is given by id: CARD-40, card-040 or 40.
 # See those scripts for what each verb does.
 #
-# Usage: slice.sh <start|attach|logs|stop|done|resume|clean> [<task>] [--message <text>] [--orchestrator <name>] [--dry-run]
+# Usage: wrangle.sh <start|attach|logs|stop|done|resume|clean> [<task>] [--message <text>] [--orchestrator <name>] [--dry-run]
 #
 # Examples:
-#   slice.sh start CARD-40
-#   slice.sh logs card-040
+#   wrangle.sh start CARD-40
+#   wrangle.sh logs card-040
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$dir/repo-root.sh"
@@ -25,4 +25,4 @@ case $agent in
     *) die "config.json 'agent' must be 'claude' or 'codex', got '$agent'" ;;
 esac
 
-exec "$dir/slice-$agent.sh" "$@"
+exec "$dir/wrangle-$agent.sh" "$@"

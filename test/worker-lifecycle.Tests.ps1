@@ -23,21 +23,21 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
 
         It 'codex clean skips it' {
             Start-CodexWorker | Out-Null
-            $r = Invoke-Slice 'clean', '-DryRun'
+            $r = Invoke-Wrangle 'clean', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Match $notDone
         }
 
         It 'codex done refuses and keeps the worktree' {
             Start-CodexWorker | Out-Null
-            $r = Invoke-Slice 'done', 'CARD-001'
+            $r = Invoke-Wrangle 'done', 'CARD-001'
             $r.Code | Should -Not -Be 0
             Test-Path (Get-CodexWorktree) | Should -BeTrue
         }
 
         It 'claude clean skips it' {
             Start-ClaudeWorker | Out-Null
-            $r = Invoke-SliceClaude 'clean', '-DryRun'
+            $r = Invoke-WrangleClaude 'clean', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Match $notDone
         }
@@ -53,27 +53,27 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             $r.Text | Should -Match 'already exists'
         }
 
-        It 'logs works' { (Invoke-Slice 'logs', 'CARD-001').Code | Should -Be 0 }
+        It 'logs works' { (Invoke-Wrangle 'logs', 'CARD-001').Code | Should -Be 0 }
 
         It 'stop says the worker is not running' {
-            $r = Invoke-Slice 'stop', 'CARD-001'
+            $r = Invoke-Wrangle 'stop', 'CARD-001'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'not running'
         }
 
         It 'resume -DryRun works' {
-            $r = Invoke-Slice 'resume', 'CARD-001', '-DryRun'
+            $r = Invoke-Wrangle 'resume', 'CARD-001', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'resume'
         }
 
         It 'done removes the worktree, the branch and the worker state' {
             Set-CardDone
-            $r = Invoke-Slice 'done', 'CARD-001'
+            $r = Invoke-Wrangle 'done', 'CARD-001'
             $r.Code | Should -Be 0 -Because $r.Text
             Test-Path (Get-CodexWorktree) | Should -BeFalse
             git branch --list card-001-codex | Should -BeNullOrEmpty
-            Test-Path (Join-Path (git rev-parse --git-common-dir) 'slice-workers/card-001') | Should -BeFalse
+            Test-Path (Join-Path (git rev-parse --git-common-dir) 'wrangle-workers/card-001') | Should -BeFalse
         }
     }
 
@@ -82,32 +82,32 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
         AfterAll { Undo-CardDone; Reset-Workers; Clear-FakeEnv }
 
         It 'resume -DryRun works' {
-            $r = Invoke-SliceClaude 'resume', 'CARD-001', '-DryRun'
+            $r = Invoke-WrangleClaude 'resume', 'CARD-001', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'resume'
         }
 
         It 'stop runs claude stop' {
-            $r = Invoke-SliceClaude 'stop', 'CARD-001'
+            $r = Invoke-WrangleClaude 'stop', 'CARD-001'
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'claude stop'
         }
 
         It 'logs runs claude logs' {
-            $r = Invoke-SliceClaude 'logs', 'CARD-001'
+            $r = Invoke-WrangleClaude 'logs', 'CARD-001'
             $r.Code | Should -Be 0
             $r.Text | Should -Match 'claude logs'
         }
 
         It 'done refuses while the card is not Done' {
-            $r = Invoke-SliceClaude 'done', 'CARD-001'
+            $r = Invoke-WrangleClaude 'done', 'CARD-001'
             $r.Code | Should -Not -Be 0
             Test-Path (Get-ClaudeWorktree) | Should -BeTrue
         }
 
         It 'done removes the worktree and the branch' {
             Set-CardDone
-            $r = Invoke-SliceClaude 'done', 'CARD-001'
+            $r = Invoke-WrangleClaude 'done', 'CARD-001'
             $r.Code | Should -Be 0 -Because $r.Text
             Test-Path (Get-ClaudeWorktree) | Should -BeFalse
             git branch --list worktree-card-001 | Should -BeNullOrEmpty
@@ -119,14 +119,14 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
         AfterAll { Undo-CardDone; Reset-Workers }
 
         It 'codex clean removes the worktree and branch' {
-            $r = Invoke-Slice 'clean'
+            $r = Invoke-Wrangle 'clean'
             $r.Code | Should -Be 0
             Test-Path (Get-CodexWorktree) | Should -BeFalse
             git branch --list card-001-codex | Should -BeNullOrEmpty
         }
 
         It 'claude clean removes the worktree and branch' {
-            $r = Invoke-SliceClaude 'clean'
+            $r = Invoke-WrangleClaude 'clean'
             $r.Code | Should -Be 0
             Test-Path (Get-ClaudeWorktree) | Should -BeFalse
             git branch --list worktree-card-001 | Should -BeNullOrEmpty
@@ -140,8 +140,8 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
         It 'clean skips a worktree with an untracked file, and done refuses it' {
             Set-Content (Join-Path $wt 'scratch.txt') 'x'
             try {
-                (Invoke-Slice 'clean', '-DryRun').Text | Should -Match 'skip\s+card-001.*uncommitted'
-                $r = Invoke-Slice 'done', 'CARD-001'
+                (Invoke-Wrangle 'clean', '-DryRun').Text | Should -Match 'skip\s+card-001.*uncommitted'
+                $r = Invoke-Wrangle 'done', 'CARD-001'
                 $r.Code | Should -Not -Be 0
                 Test-Path $wt | Should -BeTrue
             }
@@ -151,14 +151,14 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
         It 'clean skips a worktree whose HEAD is not merged' {
             git -C $wt checkout -q --detach
             git -C $wt commit -q --allow-empty -m 'detached work'
-            try { (Invoke-Slice 'clean', '-DryRun').Text | Should -Match 'skip\s+card-001.*HEAD is not merged' }
+            try { (Invoke-Wrangle 'clean', '-DryRun').Text | Should -Match 'skip\s+card-001.*HEAD is not merged' }
             finally { git -C $wt checkout -q card-001-codex }
         }
 
         # Last: it leaves a half-deleted worktree.
         It 'clean keeps the branch when the worktree cannot be removed' -Skip:(-not $canLock) {
             $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/card-wrangler/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
-            try { $r = Invoke-Slice 'clean' }
+            try { $r = Invoke-Wrangle 'clean' }
             finally { $lock.Dispose() }
             Remove-Item $wt -Recurse -Force -ErrorAction SilentlyContinue
             git worktree prune
@@ -203,7 +203,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
         It 'resume -DryRun names the worktree and does not call claude --resume' {
             $env:FAKE_SESSION = 'card-001'
             Remove-Item $env:FAKE_CLAUDE_LOG
-            $r = Invoke-SliceClaude 'resume', 'CARD-001', '-DryRun'
+            $r = Invoke-WrangleClaude 'resume', 'CARD-001', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Match ([regex]::Escape((Get-ClaudeWorktree)))
             Get-ClaudeLog | Should -Not -Match '--resume'
@@ -217,7 +217,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             $wt = Get-ClaudeWorktree
             git -C $wt status --short | Out-Null   # refresh its index first: git cannot hash a locked file it has not checked yet
             $lock = [IO.File]::Open((Join-Path $wt '.claude/skills/card-wrangler/kickoff/KICKOFF.md'), 'Open', 'Read', 'None')
-            try { $r = Invoke-SliceClaude 'clean' }
+            try { $r = Invoke-WrangleClaude 'clean' }
             finally { $lock.Dispose() }
             $r.Text | Should -Match 'could not be removed' -Because ($r.Text + (Get-ClaudeLog))
             git branch --list worktree-card-001 | Should -Not -BeNullOrEmpty
@@ -234,7 +234,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             Start-ClaudeWorker | Out-Null
             $env:FAKE_SESSION = 'card-001'
             Remove-Item $env:FAKE_CLAUDE_LOG
-            $r = Invoke-SliceClaude 'clean'
+            $r = Invoke-WrangleClaude 'clean'
             $r.Code | Should -Be 0 -Because $r.Text
             Get-ClaudeLog | Should -Match '(?m)^rm\s'
             # the idle session is stopped before the worktree goes, so it cannot hold the folder open
@@ -248,7 +248,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             $wt = Get-ClaudeWorktree
             git worktree remove --force --force $wt
             New-Item -ItemType Directory $wt -Force | Out-Null
-            $r = Invoke-SliceClaude 'clean'
+            $r = Invoke-WrangleClaude 'clean'
             $r.Text | Should -Match 'leftover folder'
             Test-Path $wt | Should -BeTrue
             Remove-Item $wt -Recurse -Force
@@ -270,7 +270,7 @@ Describe "worker lifecycle [$env:KIT_FLAVOR]" {
             Reset-Workers
             Remove-Item Env:FAKE_SESSION -ErrorAction SilentlyContinue
             $env:FAKE_AGENTS_FAIL = '1'
-            try { $r = Invoke-SliceClaude 'start', 'CARD-001' } finally { Remove-Item Env:FAKE_AGENTS_FAIL }
+            try { $r = Invoke-WrangleClaude 'start', 'CARD-001' } finally { Remove-Item Env:FAKE_AGENTS_FAIL }
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'claude agents'
             Test-Path (Get-ClaudeWorktree) | Should -BeFalse

@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Not part of the Pester suite (it is not named *.Tests.ps1): it uses real tokens and needs real credentials. Run it on
-    purpose, for example before a release or after changing slice-claude.ps1.
+    purpose, for example before a release or after changing wrangle-claude.ps1.
 
     It builds a scratch repo under -Root, installs the kit, and runs Claude with CLAUDE_CONFIG_DIR pointing at a config
     folder inside the scratch run, so your own Claude config is never read or changed. That config holds the two flags a
@@ -42,7 +42,7 @@ $run = Join-Path (Resolve-Path $Root).Path "smoke-$(Get-Date -Format 'yyyyMMdd-H
 $repo = Join-Path $run 'repo'
 $configDir = Join-Path $run 'claude-config'
 $worktree = Join-Path $run 'repo.worktrees/card-001'
-$slice = '.claude/skills/card-wrangler/scripts/slice.ps1'
+$wrangle = '.claude/skills/card-wrangler/scripts/wrangle.ps1'
 
 $token = if ($env:CLAUDE_CODE_OAUTH_TOKEN) { $env:CLAUDE_CODE_OAUTH_TOKEN } else { [Environment]::GetEnvironmentVariable('CLAUDE_CODE_OAUTH_TOKEN', 'User') }
 if (-not $token) { throw 'CLAUDE_CODE_OAUTH_TOKEN is not set (process or user environment): the worker needs it to log in.' }
@@ -52,10 +52,10 @@ if (-not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog i
 $steps = @(
     "make $repo with the kit installed and one trivial card"
     "write the trust and disclaimer flags into $configDir (not your own Claude config)"
-    'slice.ps1 start: a real claude --bg worker'
+    'wrangle.ps1 start: a real claude --bg worker'
     "wait up to $TimeoutSeconds s for the worker to commit smoke.txt on its branch"
-    'slice.ps1 logs'
-    'merge the branch into main, then slice.ps1 done (stops the idle session, removes worktree, branch and session)'
+    'wrangle.ps1 logs'
+    'merge the branch into main, then wrangle.ps1 done (stops the idle session, removes worktree, branch and session)'
     'stop the daemon that used the scratch config'
     $(if ($Keep) { "leave $run" } else { "delete $run" })
 )
@@ -66,8 +66,8 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     if ($Ok) { Write-Host "  pass  $Name" -ForegroundColor Green }
     else { Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red; $failures.Add($Name) }
 }
-function Invoke-Slice([string[]]$SliceArgs) {
-    $out = pwsh -NoProfile -File (Join-Path $repo $slice) @SliceArgs -Orchestrator smoke 2>&1 | Out-String
+function Invoke-Wrangle([string[]]$WrangleArgs) {
+    $out = pwsh -NoProfile -File (Join-Path $repo $wrangle) @WrangleArgs -Orchestrator smoke 2>&1 | Out-String
     [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
 }
 
@@ -99,7 +99,7 @@ try {
     $env:CLAUDE_CONFIG_DIR = $configDir
     $env:CLAUDE_CODE_OAUTH_TOKEN = $token
 
-    $r = Invoke-Slice 'start', 'CARD-001'
+    $r = Invoke-Wrangle 'start', 'CARD-001'
     Check 'start launches a real worker' ($r.Code -eq 0 -and $r.Text -match 'backgrounded') $r.Text
 
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
@@ -111,7 +111,7 @@ try {
     Check 'the worker committed on its branch' $committed
     Check 'smoke.txt says ok' ((Test-Path (Join-Path $worktree 'smoke.txt')) -and ((Get-Content (Join-Path $worktree 'smoke.txt') -Raw).Trim() -eq 'ok'))
 
-    $r = Invoke-Slice 'logs', 'CARD-001'
+    $r = Invoke-Wrangle 'logs', 'CARD-001'
     Check 'logs reads the session' ($r.Code -eq 0)
 
     # The worker commits before it has finished (it still sets the card Done), so wait for its session to go idle.
@@ -124,7 +124,7 @@ try {
     Check 'the worker finished' (-not $busy)
 
     git merge -q --no-ff worktree-card-001 -m 'merge card-001' 2>&1 | Out-Null
-    $r = Invoke-Slice 'done', 'CARD-001'
+    $r = Invoke-Wrangle 'done', 'CARD-001'
     Check 'done succeeds' ($r.Code -eq 0) $r.Text
     Check 'the worktree folder is gone' (-not (Test-Path $worktree))
     Check 'the branch is gone' (-not (git branch --list worktree-card-001))

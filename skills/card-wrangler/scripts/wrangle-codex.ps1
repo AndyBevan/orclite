@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    Launch and manage one background Codex worker per Backlog.md task (card). Run through slice.ps1.
+    Launch and manage one background Codex worker per Backlog.md task (card). Run through wrangle.ps1.
 
 .DESCRIPTION
-    Same idea as slice-claude.ps1, but Codex has no background-session manager here, so this script makes the
+    Same idea as wrangle-claude.ps1, but Codex has no background-session manager here, so this script makes the
     worktree itself and tracks the worker process. The prompt comes from
     ../kickoff and the settings from .orchestrator/config.json. The repo is the one that contains this script. Codex ignores any
     'model-<name>' label on the task.
 
     The worktree is a sibling folder (<repo>-card-040-codex) on branch card-040-codex, so it never clashes with a
-    Claude worker on the same card. Worker state (prompt, events, errors, pid) is in <git dir>/slice-workers/<card>,
+    Claude worker on the same card. Worker state (prompt, events, errors, pid) is in <git dir>/wrangle-workers/<card>,
     which git never tracks.
 
       start   Fill KICKOFF.md from the task and launch a worker. Run it from a Codex session (it reads
@@ -24,8 +24,8 @@
               marked Done there.
 
 .EXAMPLE
-    slice-codex.ps1 start CARD-40
-    slice-codex.ps1 logs  card-040
+    wrangle-codex.ps1 start CARD-40
+    wrangle-codex.ps1 logs  card-040
 #>
 #requires -Version 7.3
 param(
@@ -44,14 +44,14 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'slice-common.ps1')
+. (Join-Path $PSScriptRoot 'wrangle-common.ps1')
 
 # --- helpers ---------------------------------------------------------------
 
-# Worker state (prompt, events, errors, pid) is in <git dir>/slice-workers/<card>, which git never tracks.
+# Worker state (prompt, events, errors, pid) is in <git dir>/wrangle-workers/<card>, which git never tracks.
 function Get-WorkerState($Card) {
     $gitDir = [IO.Path]::GetFullPath((git -C $repo rev-parse --git-common-dir), $repo)
-    $dir = Join-Path $gitDir "slice-workers/$($Card.WorktreeName)"
+    $dir = Join-Path $gitDir "wrangle-workers/$($Card.WorktreeName)"
     [pscustomobject]@{
         Dir    = $dir
         Prompt = Join-Path $dir 'prompt.txt'
@@ -90,7 +90,7 @@ function Get-ReportInstruction([string]$OrchestratorName) {
     "run ``codex queue --thread $OrchestratorName --message <text>`` to send a message"
 }
 
-# --- hooks: what slice-common calls; each agent script supplies its own -------------------
+# --- hooks: what wrangle-common calls; each agent script supplies its own -------------------
 
 function Get-WorkerBranch($Card) { "$($Card.WorktreeName)-codex" }
 

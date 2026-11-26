@@ -8,8 +8,8 @@
     own counts as merged, so run it without -Apply first. Local branches and worktrees are not touched.
 
 .EXAMPLE
-    slice-clean-remote.ps1
-    slice-clean-remote.ps1 -Apply
+    wrangle-clean-remote.ps1
+    wrangle-clean-remote.ps1 -Apply
 #>
 #requires -Version 7.3
 param(
@@ -22,7 +22,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'slice-common.ps1')
+. (Join-Path $PSScriptRoot 'wrangle-common.ps1')
 
 Initialize-Repo
 $main = Get-MainBranch
@@ -57,16 +57,16 @@ foreach ($branch in $merged) { Write-Host "merged  $branch" }
 if (-not $Apply) { Write-Host "$($merged.Count) merged branch(es); run with -Apply to delete them"; exit 0 }
 
 # Each deletion is pinned to the tip that was reported, so a branch pushed to since is refused rather than lost, and its
-# old tip is kept locally as refs/slice-clean-remote/<branch> first.
+# old tip is kept locally as refs/wrangle-clean-remote/<branch> first.
 if ((git -C $repo ls-remote $Remote "refs/heads/$main").Split("`t")[0] -ne $mainTip) { Fail "$Remote/$main changed during cleanup, run again" }
 $pushArgs = @()
 foreach ($branch in $merged) {
     $tip = git -C $repo rev-parse "refs/remotes/$Remote/$branch"
-    git -C $repo update-ref "refs/slice-clean-remote/$branch" $tip
-    if ($LASTEXITCODE -ne 0) { Fail "could not keep a recovery ref for $branch (an existing refs/slice-clean-remote/ ref may conflict), nothing was deleted" }
+    git -C $repo update-ref "refs/wrangle-clean-remote/$branch" $tip
+    if ($LASTEXITCODE -ne 0) { Fail "could not keep a recovery ref for $branch (an existing refs/wrangle-clean-remote/ ref may conflict), nothing was deleted" }
     $pushArgs += "--force-with-lease=refs/heads/${branch}:$tip"
 }
 git -C $repo push $Remote --delete @pushArgs @merged
 if ($LASTEXITCODE -ne 0) { Fail "could not delete the branches on $Remote (a branch may have changed since the report, nothing was lost)" }
 Write-Host "deleted $($merged.Count) branch(es) on $Remote"
-Write-Host "restore one with: git push $Remote refs/slice-clean-remote/<branch>:refs/heads/<branch>"
+Write-Host "restore one with: git push $Remote refs/wrangle-clean-remote/<branch>:refs/heads/<branch>"

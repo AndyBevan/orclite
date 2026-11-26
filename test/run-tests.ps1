@@ -13,7 +13,7 @@
 .EXAMPLE
     pwsh test/run-tests.ps1                       # ps1 on Windows, sh on Linux/macOS
     pwsh test/run-tests.ps1 -Flavor both          # ps1 here, then sh in WSL
-    pwsh test/run-tests.ps1 -Flavor sh -Path test/slice-clean-remote.Tests.ps1
+    pwsh test/run-tests.ps1 -Flavor sh -Path test/wrangle-clean-remote.Tests.ps1
 #>
 #requires -Version 7.3
 param(

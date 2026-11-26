@@ -61,7 +61,7 @@ Then, in your agent session:
 
 1. Make a card: ask Claude "create a card for X" (the `card-new` skill).
 2. Start a worker on it: tell Claude "start an agent on CARD-001".
-3. When the card is merged, clean up: `slice.ps1 done CARD-001` removes the worktree, branch and session.
+3. When the card is merged, clean up: `wrangle.ps1 done CARD-001` removes the worktree, branch and session.
 
 ## Configuration
 

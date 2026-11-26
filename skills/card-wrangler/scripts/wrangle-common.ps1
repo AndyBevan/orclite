@@ -1,4 +1,4 @@
-# Shared by slice-claude.ps1 and slice-codex.ps1: dot-source it, do not run it.
+# Shared by wrangle-claude.ps1 and wrangle-codex.ps1: dot-source it, do not run it.
 
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 
@@ -162,7 +162,7 @@ function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
 
 # --- the worker lifecycle ---------------------------------------------------------------------------------
 # The steps and their order are fixed here. What differs between Claude and Codex is in the hooks each agent script
-# defines (see the hooks section of slice-claude and slice-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
+# defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
 
 function Start-Worker {
     Assert-TaskCommitted
@@ -170,8 +170,8 @@ function Start-Worker {
     $orchestrator = Get-OrchestratorName
     $branch = Get-WorkerBranch $card
     $worktree = Get-WorkerWorktree $card
-    if ((Test-WorkerExists $card) -or (Test-Path $worktree)) { Fail "worker '$name' already exists (slice.ps1 done $Task removes it)" }
-    $prompt = Get-Prompt (Get-CardTitle $sliceFile) (Get-TaskField $sliceFile 'id') (Get-TaskPath) $name (Get-CodeReviewInstruction) (Get-ReportInstruction $orchestrator)
+    if ((Test-WorkerExists $card) -or (Test-Path $worktree)) { Fail "worker '$name' already exists (wrangle.ps1 done $Task removes it)" }
+    $prompt = Get-Prompt (Get-CardTitle $cardFile) (Get-TaskField $cardFile 'id') (Get-TaskPath) $name (Get-CodeReviewInstruction) (Get-ReportInstruction $orchestrator)
     Write-Host "start '$name' in $worktree (branch $branch, orchestrator $orchestrator)"
     if ($DryRun) { Write-Host '--- prompt ---'; Write-Host $prompt; return }
 
@@ -188,7 +188,7 @@ function Start-Worker {
 function Resume-Worker {
     $card = Get-CurrentCard
     $worktree = Get-WorkerWorktree $card
-    if (-not (Test-WorkerExists $card)) { Fail "no worker named '$name' to resume (use slice.ps1 start)" }
+    if (-not (Test-WorkerExists $card)) { Fail "no worker named '$name' to resume (use wrangle.ps1 start)" }
     $running = Test-WorkerRunning $card
     if ($running) { Fail "'$name' is $running" }
     if (-not (Test-Path $worktree -PathType Container)) { Fail "no worktree at $worktree" }
@@ -305,7 +305,7 @@ function Get-Prompt([string]$Title, [string]$Id, [string]$TaskPath, [string]$Nam
 
 # The path of the task file as the worker sees it, relative to the repo root.
 function Get-TaskPath {
-    (Join-Path (Get-Config).tasksDir (Split-Path $sliceFile -Leaf)) -replace '\\', '/'
+    (Join-Path (Get-Config).tasksDir (Split-Path $cardFile -Leaf)) -replace '\\', '/'
 }
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
@@ -317,8 +317,8 @@ function Get-MainBranch {
 # The worker's worktree is made from the committed main branch, so a task that is untracked or edited but not committed
 # (promoting a draft or editing a task leaves it that way) would be missing or stale there.
 function Assert-TaskCommitted {
-    if (git -C $repo status --porcelain -- $sliceFile) {
-        Fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($sliceFile)"
+    if (git -C $repo status --porcelain -- $cardFile) {
+        Fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($cardFile)"
     }
 }
 
@@ -364,7 +364,7 @@ function Get-AllCards {
 
 # The task for the id given on the command line, in the same shape as Get-AllCards.
 function Get-CurrentCard {
-    [pscustomobject]@{ Name = $name; WorktreeName = $worktreeName; File = (Split-Path $sliceFile -Leaf) }
+    [pscustomobject]@{ Name = $name; WorktreeName = $worktreeName; File = (Split-Path $cardFile -Leaf) }
 }
 
 # True if the task's status is Done on $Target (origin/<main>), where the worker's own commit puts it. A branch with no
@@ -375,12 +375,12 @@ function Test-CardDone($Card, [string]$Target) {
     [bool](Get-Frontmatter $text | Where-Object { $_ -match '^status:\s*Done\s*$' })
 }
 
-# Sets $repo (the repo this script is in), $sliceFile (the task file for CARD-40 / card-040 / 40), $name and
+# Sets $repo (the repo this script is in), $cardFile (the task file for CARD-40 / card-040 / 40), $name and
 # $worktreeName. Session, worktree and branch are named after the padded id (card-040): short enough for the Windows
 # 260-character path limit that node_modules would otherwise hit.
 function Initialize-Task([string]$Task) {
     Initialize-Repo
-    $script:sliceFile = Resolve-TaskFile $Task (Get-Config)
-    $script:name = (Split-Path $sliceFile -Leaf) -replace '^(card-\d+) - .*$', '$1'
+    $script:cardFile = Resolve-TaskFile $Task (Get-Config)
+    $script:name = (Split-Path $cardFile -Leaf) -replace '^(card-\d+) - .*$', '$1'
     $script:worktreeName = $name
 }

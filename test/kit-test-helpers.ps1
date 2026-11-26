@@ -10,7 +10,7 @@
 # from Windows. $global:KitFlavor is a namespaced global on purpose: a test file must not clobber a script's own variables.
 
 $global:KitRoot = Split-Path $PSScriptRoot -Parent
-$global:SliceScripts = '.claude/skills/card-wrangler/scripts'
+$global:WrangleScripts = '.claude/skills/card-wrangler/scripts'
 $global:KitFlavor = if ($env:KIT_FLAVOR) { $env:KIT_FLAVOR } else { 'ps1' }
 $global:ApplyFlag = if ($KitFlavor -eq 'sh') { '--apply' } else { '-Apply' }
 
@@ -50,8 +50,8 @@ function Invoke-Script([string]$Script, [string[]]$ScriptArgs = @()) {
     [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
 }
 
-function Invoke-Slice([string[]]$ScriptArgs) { Invoke-Script "$SliceScripts/slice.ps1" $ScriptArgs }
-function Invoke-SliceClaude([string[]]$ScriptArgs) { Invoke-Script "$SliceScripts/slice-claude.ps1" $ScriptArgs }
+function Invoke-Wrangle([string[]]$ScriptArgs) { Invoke-Script "$WrangleScripts/wrangle.ps1" $ScriptArgs }
+function Invoke-WrangleClaude([string[]]$ScriptArgs) { Invoke-Script "$WrangleScripts/wrangle-claude.ps1" $ScriptArgs }
 
 function Test-SamePath([string]$A, [string]$B) {
     $trim = '/', [IO.Path]::DirectorySeparatorChar
@@ -106,7 +106,7 @@ function New-TestCard {
     git commit -q -m kit
 }
 
-# The usual set-up: scratch repo, kit installed, CARD-001, agent codex (slice.ps1 then runs Codex; slice-claude.ps1 is run directly).
+# The usual set-up: scratch repo, kit installed, CARD-001, agent codex (wrangle.ps1 then runs Codex; wrangle-claude.ps1 is run directly).
 # Saves the config so a test that changes it can put it back with Reset-Config.
 function New-KitRepo {
     New-ScratchRepo
@@ -155,8 +155,8 @@ function Get-WorktreeBase { Join-Path (Split-Path $KitTest.Repo -Parent) "$(Spli
 function Get-CodexWorktree { Join-Path (Get-WorktreeBase) 'card-001-codex' }
 function Get-ClaudeWorktree { Join-Path (Get-WorktreeBase) 'card-001' }
 
-function Start-CodexWorker { Invoke-Slice 'start', 'CARD-001' }
-function Start-ClaudeWorker { Invoke-SliceClaude 'start', 'CARD-001', '-Orchestrator', 'test-orchestrator' }
+function Start-CodexWorker { Invoke-Wrangle 'start', 'CARD-001' }
+function Start-ClaudeWorker { Invoke-WrangleClaude 'start', 'CARD-001', '-Orchestrator', 'test-orchestrator' }
 
 # Remove what a start leaves behind, and put back what a test may have changed, so the next test starts clean.
 function Reset-Workers {
@@ -164,7 +164,7 @@ function Reset-Workers {
     git worktree remove --force --force (Get-ClaudeWorktree) 2>$null
     git worktree prune
     git branch -D card-001-codex worktree-card-001 2>$null | Out-Null
-    Remove-Item (Join-Path (git rev-parse --git-common-dir) 'slice-workers') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path (git rev-parse --git-common-dir) 'wrangle-workers') -Recurse -Force -ErrorAction SilentlyContinue
     Reset-Config
 }
 
