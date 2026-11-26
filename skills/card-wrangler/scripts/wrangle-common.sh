@@ -15,9 +15,9 @@ shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} repla
 
 WRANGLE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$WRANGLE_SCRIPTS_DIR/repo-root.sh"
-ORCHESTRATION_DIR="$(get_repo_root || exit 1)/.orclite"
+ORCLITE_DIR="$(get_repo_root || exit 1)/.orclite"
 KICKOFF_DIR="$(dirname "$WRANGLE_SCRIPTS_DIR")/kickoff"
-CONFIG_FILE="$ORCHESTRATION_DIR/config.json"
+CONFIG_FILE="$ORCLITE_DIR/config.json"
 
 # `fail` must stop the whole script even when it runs inside $( ), where a plain `exit` only leaves the subshell: it
 # signals the main shell, which exits 1 from this trap.
@@ -366,7 +366,7 @@ kickoff_template() {
         read_file piece "$KICKOFF_DIR/KICKOFF_$part.md"
         text+=$piece
     done
-    custom="$ORCHESTRATION_DIR/KICKOFF_CUSTOM.md"
+    custom="$ORCLITE_DIR/KICKOFF_CUSTOM.md"
     if [ -f "$custom" ]; then read_file piece "$custom"; text+=$piece; fi
     printf '%s' "$text"
 }

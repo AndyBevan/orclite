@@ -73,3 +73,4 @@ Your repo's settings live in `.orclite/config.json`:
 | `agent` | `claude` (default) or `codex`. |
 | `mode` | `MINIMAL` (report back only), `FULL_AUTO_LOCAL` (also run checks, merge and push) or `NOREPORT`. |
 | `worktree.baseDir` | Where worktrees go, e.g. `../{repo}.worktrees`. |
+| `worktree.manager` | What makes the worktrees: `git-scripts` (default, plain git with orclite's scripts) or `worktrunk` (the Worktrunk tool, with its hook in `.config/wt.toml`). |

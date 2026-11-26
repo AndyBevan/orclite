@@ -5,7 +5,7 @@
 # orclite lives in the card-wrangler skill folder (scripts/ and kickoff/), wherever it was installed. What the repo owns
 # and edits is in .orclite/ at the repo root (see Get-RepoRoot): config.json,
 # post-worktree-create.ps1, pre-push-check.ps1 and KICKOFF_CUSTOM.md.
-function Get-OrchestrationDir { Join-Path (Get-RepoRoot) '.orclite' }
+function Get-OrcliteDir { Join-Path (Get-RepoRoot) '.orclite' }
 $KickoffDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'kickoff'
 
 function Fail([string]$Message) {
@@ -46,7 +46,7 @@ function Get-CardTitle([string]$TaskFile) {
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
-    $configPath = Join-Path (Get-OrchestrationDir) 'config.json'
+    $configPath = Join-Path (Get-OrcliteDir) 'config.json'
     if (-not (Test-Path $configPath)) { Fail "config not found: $configPath" }
     $config = Get-Content $configPath -Raw | ConvertFrom-Json
     if (-not $config.PSObject.Properties['tasksDir']) { Fail "config.json has no 'tasksDir'" }
@@ -265,7 +265,7 @@ function Get-KickoffTemplate {
     if (-not $KickoffModes.Contains([string]$mode)) { Fail "config.json 'mode' must be one of $($KickoffModes.Keys -join ', '), not '$mode'" }
     $text = Get-Content (Join-Path $KickoffDir 'KICKOFF.md') -Raw
     foreach ($part in $KickoffModes[$mode]) { $text += Get-Content (Join-Path $KickoffDir "KICKOFF_$part.md") -Raw }
-    $custom = Join-Path (Get-OrchestrationDir) 'KICKOFF_CUSTOM.md'
+    $custom = Join-Path (Get-OrcliteDir) 'KICKOFF_CUSTOM.md'
     if (Test-Path $custom) { $text += Get-Content $custom -Raw }
     $text
 }
