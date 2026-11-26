@@ -77,13 +77,15 @@ function Resolve-TaskFile([string]$Id, $Config) {
 function Invoke-GitWt([string[]]$Arguments) {
     $node = Get-ConfigValue (Get-Config) 'worktree'
     $legacy = @{ 'git-wt-ps1' = 'git-scripts'; 'git-wt-sh' = 'git-scripts'; 'git-wt' = 'worktrunk' }
-    $manager = if ($node -and $node.PSObject.Properties['manager']) { [string]$node.manager }
-               elseif ($node -and $node.PSObject.Properties['backend']) { $old = [string]$node.backend; if ($legacy.ContainsKey($old)) { $legacy[$old] } else { $old } }
+    $setting = 'worktree.manager'
+    # An empty manager counts as absent, as in the sh launcher.
+    $manager = if ($node -and $node.PSObject.Properties['manager'] -and [string]$node.manager) { [string]$node.manager }
+               elseif ($node -and $node.PSObject.Properties['backend'] -and [string]$node.backend) { $setting = 'worktree.backend'; $old = [string]$node.backend; if ($legacy.ContainsKey($old)) { $legacy[$old] } else { $old } }
                else { 'git-scripts' }
     $output = switch ($manager) {
         'git-scripts' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
         'worktrunk'   { & git-wt -C $repo -y @Arguments }
-        default       { throw "config.json 'worktree.manager' must be 'git-scripts' or 'worktrunk', not '$manager'" }
+        default       { throw "config.json '$setting' is '$manager': set 'worktree.manager' to 'git-scripts' or 'worktrunk'" }
     }
     if ($LASTEXITCODE -ne 0) { throw "$manager $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
     $output

@@ -129,6 +129,14 @@ Describe "worktree managers [$env:ORCLITE_FLAVOR]" {
             $r.Text | Should -Match "'git-scripts' or 'worktrunk'"
         }
 
+        It 'treats an empty manager as absent, in both flavors' {
+            Set-WorktreeValue 'manager' ''
+            Set-Hook ''
+            $r = Start-CodexWorker
+            $r.Code | Should -Be 0 -Because $r.Text
+            Test-Path (Get-CodexWorktree) | Should -BeTrue
+        }
+
         It 'still reads the older worktree.backend setting when manager is absent' {
             $json = Get-Content .orclite/config.json -Raw | ConvertFrom-Json
             $json.worktree.PSObject.Properties.Remove('manager')

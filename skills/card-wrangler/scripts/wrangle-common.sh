@@ -119,14 +119,14 @@ resolve_task_file() {
 # 'worktree.backend' setting is still read when 'manager' is absent: 'git-wt-ps1' and 'git-wt-sh' mean git-scripts,
 # 'git-wt' means worktrunk.
 invoke_git_wt() {
-    local manager backend out rc
+    local manager backend out rc setting=worktree.manager
     manager=$(cfg .worktree.manager)
     if [ -z "$manager" ]; then
         backend=$(cfg .worktree.backend)
         case $backend in
             '' | git-wt-sh | git-wt-ps1) manager=git-scripts ;;
             git-wt) manager=worktrunk ;;
-            *) manager=$backend ;;
+            *) manager=$backend; setting=worktree.backend ;;
         esac
     fi
     case $manager in
@@ -139,7 +139,7 @@ invoke_git_wt() {
             rc=$?
             ;;
         *)
-            echo "config.json 'worktree.manager' must be 'git-scripts' or 'worktrunk', not '$manager'"
+            echo "config.json '$setting' is '$manager': set 'worktree.manager' to 'git-scripts' or 'worktrunk'"
             return 1
             ;;
     esac
