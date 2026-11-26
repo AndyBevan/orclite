@@ -113,29 +113,37 @@ resolve_task_file() {
     printf '%s' "${found[0]}"
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-sh'
-# (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'git-wt' (Worktrunk,
-# which runs whatever hooks its own config names). 'git-wt-ps1' is accepted as another name for the default, so a config
-# written for the PowerShell flavor still works. Both take git-wt's command line and print its JSON.
+# The one place the launchers make worktrees. 'worktree.manager' in config.json picks what makes them: 'git-scripts'
+# (the default: git-wt-sh-compat.sh over git-wt.sh, plain git, which also runs post-worktree-create.sh) or 'worktrunk'
+# (which runs whatever hooks its own config names). Both take git-wt's command line and print its JSON. The older
+# 'worktree.backend' setting is still read when 'manager' is absent: 'git-wt-ps1' and 'git-wt-sh' mean git-scripts,
+# 'git-wt' means worktrunk.
 invoke_git_wt() {
-    local backend out rc
-    backend=$(cfg .worktree.backend)
-    [ -n "$backend" ] || backend=git-wt-sh
-    case $backend in
-        git-wt-sh | git-wt-ps1)
+    local manager backend out rc
+    manager=$(cfg .worktree.manager)
+    if [ -z "$manager" ]; then
+        backend=$(cfg .worktree.backend)
+        case $backend in
+            '' | git-wt-sh | git-wt-ps1) manager=git-scripts ;;
+            git-wt) manager=worktrunk ;;
+            *) manager=$backend ;;
+        esac
+    fi
+    case $manager in
+        git-scripts)
             out=$("$WRANGLE_SCRIPTS_DIR/git-wt-sh-compat.sh" -C "$REPO" "$@")
             rc=$?
             ;;
-        git-wt)
+        worktrunk)
             out=$(git-wt -C "$REPO" -y "$@")
             rc=$?
             ;;
         *)
-            echo "config.json 'worktree.backend' must be 'git-wt-sh' or 'git-wt', not '$backend'"
+            echo "config.json 'worktree.manager' must be 'git-scripts' or 'worktrunk', not '$manager'"
             return 1
             ;;
     esac
-    if [ $rc -ne 0 ]; then echo "$backend $* failed (exit $rc)"; return 1; fi
+    if [ $rc -ne 0 ]; then echo "$manager $* failed (exit $rc)"; return 1; fi
     printf '%s\n' "$out"
 }
 

@@ -70,18 +70,22 @@ function Resolve-TaskFile([string]$Id, $Config) {
     $found[0].FullName
 }
 
-# The one place the launchers make worktrees. 'worktree.backend' in config.json picks the backend: 'git-wt-ps1'
-# (the default: git-wt-ps1-compat.ps1 over git-wt.ps1, plain git, which also runs post-worktree-create.ps1) or 'git-wt' (Worktrunk, which
-# runs whatever hooks its own config names). Both take git-wt's command line and print its JSON.
+# The one place the launchers make worktrees. 'worktree.manager' in config.json picks what makes them: 'git-scripts'
+# (the default: git-wt-ps1-compat.ps1 over git-wt.ps1, plain git, which also runs post-worktree-create.ps1) or 'worktrunk'
+# (which runs whatever hooks its own config names). Both take git-wt's command line and print its JSON. The older
+# 'worktree.backend' setting is still read when 'manager' is absent: 'git-wt-ps1' and 'git-wt-sh' mean git-scripts, 'git-wt' means worktrunk.
 function Invoke-GitWt([string[]]$Arguments) {
     $node = Get-ConfigValue (Get-Config) 'worktree'
-    $backend = if ($node -and $node.PSObject.Properties['backend']) { $node.backend } else { 'git-wt-ps1' }
-    $output = switch ($backend) {
-        'git-wt-ps1' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
-        'git-wt'     { & git-wt -C $repo -y @Arguments }
-        default      { throw "config.json 'worktree.backend' must be 'git-wt-ps1' or 'git-wt', not '$backend'" }
+    $legacy = @{ 'git-wt-ps1' = 'git-scripts'; 'git-wt-sh' = 'git-scripts'; 'git-wt' = 'worktrunk' }
+    $manager = if ($node -and $node.PSObject.Properties['manager']) { [string]$node.manager }
+               elseif ($node -and $node.PSObject.Properties['backend']) { $old = [string]$node.backend; if ($legacy.ContainsKey($old)) { $legacy[$old] } else { $old } }
+               else { 'git-scripts' }
+    $output = switch ($manager) {
+        'git-scripts' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
+        'worktrunk'   { & git-wt -C $repo -y @Arguments }
+        default       { throw "config.json 'worktree.manager' must be 'git-scripts' or 'worktrunk', not '$manager'" }
     }
-    if ($LASTEXITCODE -ne 0) { throw "$backend $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "$manager $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
     $output
 }
 

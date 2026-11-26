@@ -1,5 +1,5 @@
-# How worktrees are made on start: the git-wt-ps1 backend, the post-worktree-create hook, branchPrefix and baseDir, and
-# the git-wt (Worktrunk) backend (skipped when git-wt is not installed). Run through run-tests.ps1.
+# How worktrees are made on start: the git-scripts manager, the post-worktree-create hook, branchPrefix and baseDir, and
+# the worktrunk manager (skipped when git-wt is not installed). Run through run-tests.ps1.
 BeforeDiscovery {
     $hasWorktrunk = [bool](Get-Command git-wt -ErrorAction SilentlyContinue)
 }
@@ -11,22 +11,22 @@ BeforeAll {
 
 AfterAll { Remove-ScratchRepo }
 
-Describe "worktree backends [$env:ORCLITE_FLAVOR]" {
+Describe "worktree managers [$env:ORCLITE_FLAVOR]" {
     BeforeEach { Set-Location $OrcliteTest.Repo }
 
     AfterEach { Reset-Workers }
 
-    # The default worktree backend, called through its shim as git-wt would be.
-    Describe 'default backend (git-wt-ps1 or git-wt-sh): switch, list, remove' {
+    # The git-scripts manager, called through its shim as git-wt would be.
+    Describe 'git-scripts manager: switch, list, remove' {
         BeforeAll {
             Set-Hook $RecordingHook
-            $backend = "$WrangleScripts/git-wt-ps1-compat.ps1"
-            $path = Join-Path $OrcliteTest.Root 'wt-backend'
-            $switched = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'switch', 'backend-test', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
+            $gitScripts = "$WrangleScripts/git-wt-ps1-compat.ps1"
+            $path = Join-Path $OrcliteTest.Root 'wt-manager'
+            $switched = Invoke-Script $gitScripts @('-C', $OrcliteTest.Repo, 'switch', 'manager-test', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
         }
 
         AfterAll {
-            git branch -D backend-test 2>$null | Out-Null
+            git branch -D manager-test 2>$null | Out-Null
         }
 
         It 'switch exits 0 and prints the path as JSON' {
@@ -34,40 +34,40 @@ Describe "worktree backends [$env:ORCLITE_FLAVOR]" {
             Test-SamePath (($switched.Text | ConvertFrom-Json).path) $path | Should -BeTrue
         }
 
-        It 'switch made the branch' { git branch --list backend-test | Should -Not -BeNullOrEmpty }
+        It 'switch made the branch' { git branch --list manager-test | Should -Not -BeNullOrEmpty }
 
         It 'switch ran the hook' { Test-Path (Join-Path $path 'hook-ran.txt') | Should -BeTrue }
 
         It 'list shows the main checkout first, then the new worktree' {
-            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'list', '--format', 'json')
+            $r = Invoke-Script $gitScripts @('-C', $OrcliteTest.Repo, 'list', '--format', 'json')
             $items = @(($r.Text | ConvertFrom-Json).items)
             $items.Count | Should -BeGreaterOrEqual 2
             $items[0].worktree.main | Should -BeTrue
-            $items[1].branch | Should -Be 'backend-test'
+            $items[1].branch | Should -Be 'manager-test'
         }
 
         It 'remove refuses a worktree with untracked files' {
-            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
+            $r = Invoke-Script $gitScripts @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
             $r.Code | Should -Not -Be 0
             Test-Path $path | Should -BeTrue
         }
 
         It 'remove exits 0 and the worktree is gone, and --no-delete-branch keeps the branch' {
             Remove-Item (Join-Path $path 'hook-ran.txt')
-            $r = Invoke-Script $backend @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
+            $r = Invoke-Script $gitScripts @('-C', $OrcliteTest.Repo, 'remove', $path, '--foreground', '--no-delete-branch', '--format', 'json')
             $r.Code | Should -Be 0
             Test-Path $path | Should -BeFalse
-            git branch --list backend-test | Should -Not -BeNullOrEmpty
+            git branch --list manager-test | Should -Not -BeNullOrEmpty
         }
     }
 
-    Describe 'default backend: a failing hook' {
+    Describe 'git-scripts manager: a failing hook' {
         It 'makes switch exit nonzero' {
             Set-Hook 'exit 1'
-            $path = Join-Path $OrcliteTest.Root 'wt-backend-fail'
-            $r = Invoke-Script "$WrangleScripts/git-wt-ps1-compat.ps1" @('-C', $OrcliteTest.Repo, 'switch', 'backend-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
+            $path = Join-Path $OrcliteTest.Root 'wt-manager-fail'
+            $r = Invoke-Script "$WrangleScripts/git-wt-ps1-compat.ps1" @('-C', $OrcliteTest.Repo, 'switch', 'manager-fail', '--create', '--base', 'main', '--path', $path, '--no-cd', '--format', 'json')
             git worktree remove --force --force $path 2>$null
-            git branch -D backend-fail 2>$null | Out-Null
+            git branch -D manager-fail 2>$null | Out-Null
             $r.Code | Should -Not -Be 0
         }
     }
@@ -121,6 +121,26 @@ Describe "worktree backends [$env:ORCLITE_FLAVOR]" {
         }
     }
 
+    Describe 'worktree.manager' {
+        It 'rejects an unknown manager and names the allowed ones' {
+            Set-WorktreeValue 'manager' 'bogus'
+            $r = Start-CodexWorker
+            $r.Code | Should -Not -Be 0
+            $r.Text | Should -Match "'git-scripts' or 'worktrunk'"
+        }
+
+        It 'still reads the older worktree.backend setting when manager is absent' {
+            $json = Get-Content .orclite/config.json -Raw | ConvertFrom-Json
+            $json.worktree.PSObject.Properties.Remove('manager')
+            $json.worktree | Add-Member -NotePropertyName 'backend' -NotePropertyValue "git-wt-$OrcliteFlavor" -Force
+            $json | ConvertTo-Json -Depth 5 | Set-Content .orclite/config.json
+            Set-Hook ''
+            $r = Start-CodexWorker
+            $r.Code | Should -Be 0 -Because $r.Text
+            Test-Path (Get-CodexWorktree) | Should -BeTrue
+        }
+    }
+
     Describe 'worktree.baseDir' {
         It 'sets where Claude and Codex worktrees go' {
             Set-WorktreeValue 'baseDir' '../{repo}.custom'
@@ -141,7 +161,7 @@ Describe "worktree backends [$env:ORCLITE_FLAVOR]" {
         }
     }
 
-    Describe 'Worktrunk (git-wt) backend' -Skip:(-not $hasWorktrunk) {
+    Describe 'worktrunk manager' -Skip:(-not $hasWorktrunk) {
         It 'runs the hook in the new worktree' {
             Use-Worktrunk $RecordingHook
             $r = Start-CodexWorker

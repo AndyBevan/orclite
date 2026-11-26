@@ -5,7 +5,7 @@
   "agent": "claude",
   "mode": "MINIMAL",
   "worktree": {
-    "backend": "git-wt-ps1",
+    "manager": "git-scripts",
     "branchPrefix": "worktree-",
     "baseDir": "../{repo}.worktrees"
   }

@@ -130,7 +130,7 @@ function Set-WorktreeValue([string]$Name, [string]$Value) {
     $json | ConvertTo-Json -Depth 5 | Set-Content .orclite/config.json
 }
 
-# The hook (post-worktree-create.ps1 or .sh) is not committed: the default backend runs it from the main checkout.
+# The hook (post-worktree-create.ps1 or .sh) is not committed: the git-scripts manager runs it from the main checkout.
 # (Use-Worktrunk commits it.) A bash script needs LF endings, whatever the endings of the test file the body came from.
 function Get-HookPath { Join-Path $OrcliteTest.Repo ".orclite/hooks/post-worktree-create.$OrcliteFlavor" }
 
@@ -146,7 +146,7 @@ function Use-Worktrunk([string]$HookBody) {
     New-Item -ItemType Directory .config -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot $(if ($OrcliteFlavor -eq 'sh') { 'fixtures/worktrunk-sh/*' } else { 'fixtures/worktrunk/*' })) .config
     Set-Hook $HookBody
-    Set-WorktreeValue 'backend' 'git-wt'
+    Set-WorktreeValue 'manager' 'worktrunk'
     git add -A
     git commit -q -m 'use worktrunk'
 }
