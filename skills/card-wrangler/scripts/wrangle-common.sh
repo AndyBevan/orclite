@@ -118,8 +118,7 @@ resolve_task_file() {
 # which runs whatever hooks its own config names). 'git-wt-ps1' is accepted as another name for the default, so a config
 # written for the PowerShell flavor still works. Both take git-wt's command line and print its JSON.
 invoke_git_wt() {
-    local backend out rc configfile
-    local cmd=()
+    local backend out rc
     backend=$(cfg .worktree.backend)
     [ -n "$backend" ] || backend=git-wt-sh
     case $backend in
@@ -128,11 +127,7 @@ invoke_git_wt() {
             rc=$?
             ;;
         git-wt)
-            # The repo's own Worktrunk config, if it has one, so the user's personal settings do not apply.
-            configfile="$REPO/.config/worktrunk.toml"
-            cmd=(git-wt -C "$REPO")
-            if [ -f "$configfile" ]; then cmd+=(--config "$configfile"); fi
-            out=$("${cmd[@]}" -y "$@")
+            out=$(git-wt -C "$REPO" -y "$@")
             rc=$?
             ;;
         *)

@@ -78,12 +78,7 @@ function Invoke-GitWt([string[]]$Arguments) {
     $backend = if ($node -and $node.PSObject.Properties['backend']) { $node.backend } else { 'git-wt-ps1' }
     $output = switch ($backend) {
         'git-wt-ps1' { & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'git-wt-ps1-compat.ps1') -C $repo @Arguments }
-        'git-wt'     {
-            # The repo's own Worktrunk config, if it has one, so the user's personal settings do not apply.
-            $configFile = Join-Path $repo '.config/worktrunk.toml'
-            $configArgs = if (Test-Path $configFile) { @('--config', $configFile) } else { @() }
-            & git-wt -C $repo @configArgs -y @Arguments
-        }
+        'git-wt'     { & git-wt -C $repo -y @Arguments }
         default      { throw "config.json 'worktree.backend' must be 'git-wt-ps1' or 'git-wt', not '$backend'" }
     }
     if ($LASTEXITCODE -ne 0) { throw "$backend $($Arguments -join ' ') failed (exit $LASTEXITCODE)" }
