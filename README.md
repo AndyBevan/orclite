@@ -74,3 +74,37 @@ Your repo's settings live in `.orclite/config.json`:
 | `mode` | `MINIMAL` (report back only), `FULL_AUTO_LOCAL` (also run checks, merge and push) or `NOREPORT`. |
 | `worktree.baseDir` | Where worktrees go, e.g. `../{repo}.worktrees`. |
 | `worktree.manager` | What makes the worktrees: `git-scripts` (default, plain git with orclite's scripts) or `worktrunk` (the Worktrunk tool, with its hook in `.config/wt.toml`). |
+| `enableMultiRepo` | `false` (default). When `true`, a card can name another repo to build in (see Multiple repos below); needs `repos.root`. |
+| `repos.root` | With `enableMultiRepo`: the folder holding `repos/` (the clones) and `workspaces/` (the worktrees), e.g. `~/orclite`. |
+| `repos.catalog` | Optional. The catalog file in `.orclite/`, default `repos.json`. |
+
+## Multiple repos
+
+By default a card and the code it changes are in the same repo. With multiple repos, your cards live in one repo (the orchestrator repo, where orclite is installed) and each card says which other repo its worker should build in, so one backlog can drive work across many repos.
+
+- A card names its repo, and it is one repo per card. If work needs two repos, make two cards with a dependency.
+- The worker builds in a worktree of that repo, in `<root>/workspaces/<repo>/<card>`.
+- The worker updates its card in the orchestrator checkout and commits it there. It never pushes.
+- `done` and `clean` check that the card is Done in the orchestrator and that the branch is merged in the card's repo.
+
+### Setting it up
+
+1. In `.orclite/config.json` set `"enableMultiRepo": true` and `"repos": { "root": "~/orclite" }`.
+2. Run `setup-repo` once in each repo the cards will build in. A worker will not start in a repo that has not had it.
+3. Add `repo:` to the frontmatter of each card that builds elsewhere:
+   - `repo: web-app-2` is looked up in `.orclite/repos.json`, and the card fails to start if it is not there.
+   - `repo: AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app`.
+   - No `repo:` line means the orchestrator repo itself, as without the flag.
+
+`.orclite/repos.json`:
+
+```json
+{
+  "repos": {
+    "web-app-2": { "path": "~/code/web-app-2", "mainBranch": "main" },
+    "product-a": {}
+  }
+}
+```
+
+`path` defaults to `<root>/repos/<name>` and `mainBranch` to the one in `config.json`.

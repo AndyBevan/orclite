@@ -74,7 +74,7 @@ add_worktree() {
     local worktree_path hook
     worktree_path=$(normalize_path "$path" "$repo_dir")
     git -C "$repo_dir" worktree add -q -b "$branch" "$worktree_path" "$base" >/dev/null || die "git worktree add failed"
-    hook="$(get_repo_root)/.orclite/hooks/post-worktree-create.sh"
+    hook="$(git -C "$repo_dir" rev-parse --show-toplevel)/.orclite/hooks/post-worktree-create.sh"
     if [ -f "$hook" ]; then
         # The hook runs in the new worktree and takes no arguments. Its output goes to stderr, so it never mixes with what
         # this script prints.
