@@ -72,7 +72,7 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
     }
 
     It 'gives a multi-repo card the full-auto workflow too: close the card in the orchestrator, then merge' {
-        Set-ConfigValue 'mode' 'FULL_AUTO_LOCAL'
+        Set-ConfigValue 'workflowMode' 'FULL_AUTO_LOCAL'
         $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
         $r.Code | Should -Be 0
         $r.Text | Should -Match 'lives in the orchestrator repo at'
@@ -82,7 +82,7 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
 
     It 'gives a single-repo card the card-in-your-worktree text, with any workflow' {
         Set-CardRepoLine ''
-        Set-ConfigValue 'mode' 'NOREPORT'
+        Set-ConfigValue 'workflowMode' 'NOREPORT'
         $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
         $r.Code | Should -Be 0
         $r.Text | Should -Match 'in your worktree'

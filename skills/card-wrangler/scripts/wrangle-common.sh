@@ -86,7 +86,7 @@ card_title() {
 }
 
 # --- config.json (read with jq) -------------------------------------------------------------
-# Repo-specific values (task folder, branch) live there, not in the md files. tasksDir, mode and worktree.baseDir are
+# Repo-specific values (task folder, branch) live there, not in the md files. tasksDir, workflowMode and worktree.baseDir are
 # required. mainBranch defaults to main. The other (conventionsFile) are needed only if KICKOFF.md use their placeholders.
 
 config_check() {
@@ -94,7 +94,7 @@ config_check() {
     jq -e 'type == "object" and has("tasksDir")' "$CONFIG_FILE" >/dev/null 2>&1 || fail "config.json has no 'tasksDir'"
 }
 
-# The value of a jq path in the config (cfg .mode, cfg .worktree.baseDir), or nothing if it is not there.
+# The value of a jq path in the config (cfg .workflowMode, cfg .worktree.baseDir), or nothing if it is not there.
 cfg() { jq -r "($1) // empty" "$CONFIG_FILE"; }
 
 tasks_dir() { cfg .tasksDir; }
@@ -432,15 +432,15 @@ parse_args() {
 
 # The prompt is four pieces, one file each: KICKOFF.md (what every worker is told), then KICKOFF_CARD_LOCAL.md or
 # KICKOFF_CARD_MULTI_REPO.md (where the card lives and how to update it: the two cases of enableMultiRepo), then
-# KICKOFF_WORKFLOW_<mode>.md for config.json 'mode' (how far the worker goes and how it reports), then the repo's own
+# KICKOFF_WORKFLOW_<workflowMode>.md for config.json 'workflowMode' (how far the worker goes and how it reports), then the repo's own
 # KICKOFF_CUSTOM.md at the end if it has one. Each piece covers one choice, so they combine in any way. Printed as it is,
 # trailing newlines included.
 kickoff_template() {
     local mode card text piece custom
-    mode=$(cfg .mode)
+    mode=$(cfg .workflowMode)
     case $mode in
         MINIMAL | FULL_AUTO_LOCAL | NOREPORT) ;;
-        *) fail "config.json 'mode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
+        *) fail "config.json 'workflowMode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
     esac
     card=LOCAL
     if external_repo; then card=MULTI_REPO; fi

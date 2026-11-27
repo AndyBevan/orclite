@@ -49,7 +49,7 @@ if ($text -notmatch '(?s)<!-- setup-prompt:start -->\s*````text\r?\n(.*?)\r?\n``
 $prompt = $Matches[1] + @"
 
 
-Answers to your questions, so do not ask me: I use Claude Code. The conventions file is AGENTS.md. The mode is MINIMAL. A new worktree needs no setup.
+Answers to your questions, so do not ask me: I use Claude Code. The conventions file is AGENTS.md. The workflow mode is MINIMAL. A new worktree needs no setup.
 "@
 Set-Content (Join-Path $scratch 'prompt.txt') $prompt
 
@@ -76,7 +76,7 @@ $results = [ordered]@{
     'hooks in .orclite/hooks' = (Test-Path "$repo/.orclite/hooks/post-worktree-create.ps1") -and (Test-Path "$repo/.orclite/hooks/pre-push-check.ps1")
     'no hooks left in the root'    = -not (Test-Path "$repo/.orclite/post-worktree-create.ps1")
     'conventionsFile = AGENTS.md'  = [bool]($cfg -and $cfg.conventionsFile -eq 'AGENTS.md')
-    'mode = MINIMAL'               = [bool]($cfg -and $cfg.mode -eq 'MINIMAL')
+    'workflowMode = MINIMAL'       = [bool]($cfg -and $cfg.workflowMode -eq 'MINIMAL')
 }
 
 $failed = 0

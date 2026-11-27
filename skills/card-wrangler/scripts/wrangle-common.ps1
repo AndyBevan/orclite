@@ -42,7 +42,7 @@ function Get-CardTitle([string]$TaskFile) {
 }
 
 # Repo-specific values (task folder, branch) live in
-# .orclite/config.json, not in the md files. tasksDir, mode and worktree.baseDir are required. mainBranch defaults to
+# .orclite/config.json, not in the md files. tasksDir, workflowMode and worktree.baseDir are required. mainBranch defaults to
 # main. The other (conventionsFile) are needed only if KICKOFF.md
 # use their placeholders.
 function Get-Config {
@@ -340,12 +340,12 @@ function Invoke-Verb {
 
 # The prompt is four pieces, one file each: KICKOFF.md (what every worker is told), then KICKOFF_CARD_LOCAL.md or
 # KICKOFF_CARD_MULTI_REPO.md (where the card lives and how to update it: the two cases of enableMultiRepo), then
-# KICKOFF_WORKFLOW_<mode>.md for config.json 'mode' (how far the worker goes and how it reports), then the repo's own
+# KICKOFF_WORKFLOW_<workflowMode>.md for config.json 'workflowMode' (how far the worker goes and how it reports), then the repo's own
 # KICKOFF_CUSTOM.md at the end if it has one. Each piece covers one choice, so they combine in any way.
 $KickoffModes = 'MINIMAL', 'FULL_AUTO_LOCAL', 'NOREPORT'
 function Get-KickoffTemplate {
-    $mode = Get-ConfigValue (Get-Config) 'mode'
-    if ($KickoffModes -cnotcontains [string]$mode) { Fail "config.json 'mode' must be one of $($KickoffModes -join ', '), not '$mode'" }
+    $mode = Get-ConfigValue (Get-Config) 'workflowMode'
+    if ($KickoffModes -cnotcontains [string]$mode) { Fail "config.json 'workflowMode' must be one of $($KickoffModes -join ', '), not '$mode'" }
     $card = if (Test-ExternalRepo) { 'MULTI_REPO' } else { 'LOCAL' }
     $text = ''
     foreach ($file in 'KICKOFF', "KICKOFF_CARD_$card", "KICKOFF_WORKFLOW_$mode") { $text += Get-Content (Join-Path $KickoffDir "$file.md") -Raw }

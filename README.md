@@ -46,7 +46,7 @@ Set up orclite in this git repo.
 3. Run `pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1`. For Codex only, the path starts `.agents/skills/` instead.
 4. Configure `.orclite/config.json`:
    - Ask me for the repo's conventions file, AGENTS.md or CLAUDE.md, and set `conventionsFile` to it.
-   - Ask me for the mode and set `mode` to it:
+   - Ask me for the workflow mode and set `workflowMode` to it:
      - MINIMAL: the worker builds the card and reports back when done (no merge or scripts executed on complete).
      - FULL_AUTO_LOCAL: the worker also runs the checks (pre-push-check) and a code review, then merges to the main branch and pushes.
      - NOREPORT: the worker builds the card and finishes without sending a report.
@@ -71,7 +71,7 @@ Your repo's settings live in `.orclite/config.json`:
 |---|---|
 | `tasksDir` | Where the card files are (`backlog/tasks`). |
 | `agent` | `claude` (default) or `codex`. |
-| `mode` | `MINIMAL` (report back only), `FULL_AUTO_LOCAL` (also run checks, merge and push) or `NOREPORT`. |
+| `workflowMode` | `MINIMAL` (report back only), `FULL_AUTO_LOCAL` (also run checks, merge and push) or `NOREPORT`. |
 | `worktree.baseDir` | Where worktrees go, e.g. `../{repo}.worktrees`. |
 | `worktree.manager` | What makes the worktrees: `git-scripts` (default, plain git with orclite's scripts) or `worktrunk` (the Worktrunk tool, with its hook in `.config/wt.toml`). |
 | `enableMultiRepo` | `false` (default). When `true`, a card can name another repo to build in (see Multiple repos below); needs `repos.root`. |
