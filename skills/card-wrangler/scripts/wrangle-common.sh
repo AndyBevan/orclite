@@ -9,7 +9,7 @@
 # Conventions: a function that can fail the whole run calls `fail`; a yes/no function returns 0 or 1; a function that
 # "throws" in the PowerShell version prints its message and returns 1, and its caller decides what to do with it.
 # The state a verb works on is in globals: REPO (the repo the card builds in), TARGET_EXTERNAL, TARGET_NAME, TARGET_MAIN,
-# CARD_FILE, NAME (set by init_task) and VERB, TASK,
+# TARGET_CONVENTIONS, CARD_FILE, NAME (set by init_task) and VERB, TASK,
 # MESSAGE, ORCHESTRATOR, DRYRUN (set by parse_args).
 
 shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} replacement would otherwise be special
@@ -132,8 +132,8 @@ repos_root() {
 # 'repo: owner/name' is the existing clone at <repos.root>/repos/<name>. On failure it puts the reason in REPO_ERROR and
 # returns 1. Call it directly, not inside $( ), so the globals are set.
 set_card_repo() {
-    local file=$1 spec root name path catalog top main=''
-    REPO=$ORCH TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$ORCH") TARGET_MAIN='' REPO_ERROR=''
+    local file=$1 spec root name path catalog top main='' conventions=''
+    REPO=$ORCH TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$ORCH") TARGET_MAIN='' TARGET_CONVENTIONS='' REPO_ERROR=''
     multi_repo || return 0
     spec=$(task_field "$file" repo)
     [ -n "$spec" ] || return 0
@@ -147,21 +147,23 @@ set_card_repo() {
         path="$root/repos/$name"
     elif [[ $spec =~ ^[A-Za-z0-9_.-]+$ ]]; then
         name=$spec
-        catalog="$ORCLITE_DIR/$(cfg .repos.catalog)"
-        [ -n "$(cfg .repos.catalog)" ] || catalog="$ORCLITE_DIR/repos.json"
+        catalog=$(cfg .repos.catalog)
+        catalog="$ORCLITE_DIR/${catalog:-repos.json}"
         if [ ! -f "$catalog" ]; then REPO_ERROR="repo '$name' is not in the catalog: $catalog does not exist"; return 1; fi
         if ! jq -e --arg n "$name" '.repos | has($n)' "$catalog" >/dev/null 2>&1; then REPO_ERROR="repo '$name' is not in $catalog"; return 1; fi
         path=$(jq -r --arg n "$name" '.repos[$n].path // empty' "$catalog")
         if [ -n "$path" ]; then path=$(expand_home "$path"); else path="$root/repos/$name"; fi
         main=$(jq -r --arg n "$name" '.repos[$n].mainBranch // empty' "$catalog")
+        conventions=$(jq -r --arg n "$name" '.repos[$n].conventionsFile // empty' "$catalog")
     else
         REPO_ERROR="'repo: $spec' in $file is not a repo name or owner/name"
         return 1
     fi
+    case $name in . | ..) REPO_ERROR="'repo: $spec' in $file is not a repo name or owner/name"; return 1 ;; esac
     top=''
     if [ -d "$path" ]; then top=$(git -C "$path" rev-parse --show-toplevel 2>/dev/null); fi
     if [ -z "$top" ]; then REPO_ERROR="repo '$spec' is not cloned at $path (clone it there, or set 'path' for it in repos.json)"; return 1; fi
-    REPO=$top TARGET_EXTERNAL=1 TARGET_NAME=$name TARGET_MAIN=$main
+    REPO=$top TARGET_EXTERNAL=1 TARGET_NAME=$name TARGET_MAIN=$main TARGET_CONVENTIONS=$conventions
 }
 
 # A worker needs the repo's own hooks (.orclite/hooks, made by setup-repo): without them it would build in an unprepared
@@ -482,7 +484,7 @@ get_prompt() {
     fill_placeholder '<report-to>' "$6" 1
     fill_placeholder '<main-branch>' "$(main_branch)" 1
     fill_placeholder '<orchestrator-root>' "$ORCH" 1
-    fill_placeholder '<conventions-file>' "$(cfg .conventionsFile)" 0
+    fill_placeholder '<conventions-file>' "$(conventions_file)" 0
     printf '%s' "$PROMPT"
 }
 
@@ -491,6 +493,12 @@ task_path() {
     # A card in another repo is not under the worker's worktree, so the worker gets its full path.
     if external_repo; then printf '%s' "$CARD_FILE"; return 0; fi
     printf '%s/%s' "$(tasks_dir)" "$(basename "$CARD_FILE")"
+}
+
+# The conventions file the worker follows: the repo's own entry in repos.json if it has one (multi-repo), else config.json 'conventionsFile'.
+conventions_file() {
+    if external_repo && [ -n "$TARGET_CONVENTIONS" ]; then printf '%s' "$TARGET_CONVENTIONS"; return 0; fi
+    cfg .conventionsFile
 }
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
@@ -538,7 +546,7 @@ assert_safe_to_remove() {
 # Sets REPO to the repo being worked on. `clean` uses it because it works on every card, not one.
 init_repo() {
     REPO=$(get_repo_root) || fail "cannot find the repo root"
-    TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$REPO") TARGET_MAIN=''
+    TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$REPO") TARGET_MAIN='' TARGET_CONVENTIONS=''
 }
 
 # The task files in the task folder, one path per line. Files that are not named "card-<N> - <title>.md" are ignored.

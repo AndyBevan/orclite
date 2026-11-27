@@ -34,6 +34,7 @@ BeforeAll {
     }
 
     function Get-ProductWorktree { Join-Path $orcHome 'workspaces/product-a/card-001-codex' }
+    function Get-ProductClaudeWorktree { Join-Path $orcHome 'workspaces/product-a/card-001' }
 }
 
 AfterAll { Remove-ScratchRepo }
@@ -43,7 +44,9 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
     AfterEach {
         git -C $product worktree remove --force --force (Get-ProductWorktree) 2>$null
         git -C $product worktree prune
-        git -C $product branch -D card-001-codex 2>$null | Out-Null
+        git -C $product worktree remove --force --force (Get-ProductClaudeWorktree) 2>$null
+        git -C $product worktree prune
+        git -C $product branch -D card-001-codex worktree-card-001 2>$null | Out-Null
         Remove-Item (Join-Path $product '.git/wrangle-workers') -Recurse -Force -ErrorAction SilentlyContinue
         Reset-Workers
         Set-Location $orchestrator
@@ -94,6 +97,32 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
         Set-CardRepoLine 'AndyBevan/product-a'
         (Start-CodexWorker).Code | Should -Be 0
         Test-Path (Get-ProductWorktree) | Should -BeTrue
+    }
+
+    It 'builds a Claude worker in the product repo too' {
+        $r = Start-ClaudeWorker
+        $r.Code | Should -Be 0
+        Test-Path (Get-ProductClaudeWorktree) | Should -BeTrue
+        git -C $product rev-parse --verify -q worktree-card-001 | Should -Not -BeNullOrEmpty
+        Test-Path (Get-ClaudeWorktree) | Should -BeFalse
+    }
+
+    It "tells the worker the repo's own conventions file when repos.json sets one" {
+        $catalog = Get-Content .orclite/repos.json -Raw
+        Set-Content .orclite/repos.json '{ "repos": { "product-a": { "conventionsFile": "PRODUCT-CONVENTIONS.md" } } }'
+        try {
+            $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
+            $r.Code | Should -Be 0
+            $r.Text | Should -Match 'PRODUCT-CONVENTIONS\.md'
+        }
+        finally { Set-Content .orclite/repos.json $catalog -NoNewline }
+    }
+
+    It 'rejects .. as a repo name' {
+        Set-CardRepoLine 'AndyBevan/..'
+        $r = Start-CodexWorker
+        $r.Code | Should -Not -Be 0
+        $r.Text | Should -Match 'not a repo name'
     }
 
     It 'fails for a name that is not in repos.json' {
@@ -155,6 +184,19 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
             try {
                 $r = Invoke-Wrangle 'done', 'CARD-001'
                 $r.Code | Should -Be 0
+                Test-Path (Get-ProductWorktree) | Should -BeFalse
+                git -C $product rev-parse --verify -q card-001-codex | Should -BeNullOrEmpty
+            }
+            finally { Undo-CardDone }
+        }
+
+        It 'clean removes a Done, merged worker in the product repo' {
+            Start-CodexWorker | Out-Null
+            Set-CardDone
+            try {
+                $r = Invoke-Wrangle 'clean'
+                $r.Code | Should -Be 0
+                $r.Text | Should -Match 'remove card-001'
                 Test-Path (Get-ProductWorktree) | Should -BeFalse
                 git -C $product rev-parse --verify -q card-001-codex | Should -BeNullOrEmpty
             }

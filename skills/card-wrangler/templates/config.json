@@ -4,6 +4,7 @@
   "conventionsFile": "AGENTS.md",
   "agent": "claude",
   "workflowMode": "MINIMAL",
+  "enableMultiRepo": false,
   "worktree": {
     "manager": "git-scripts",
     "branchPrefix": "worktree-",

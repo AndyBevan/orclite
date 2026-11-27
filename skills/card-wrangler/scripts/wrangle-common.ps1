@@ -94,17 +94,19 @@ function Get-RepoCatalogEntry([string]$Name) {
     $catalog.repos.$Name
 }
 
-# Where the card's worker builds: Name, Path (the repo's top level), MainBranch (or $null for config.json's) and External.
+# Where the card's worker builds: Name, Path (the repo's top level), MainBranch and ConventionsFile (each $null to use
+# config.json's) and External.
 # A card with no 'repo:' line, or any card when the flag is off, builds in the orchestrator repo. 'repo: <name>' is looked up
 # in repos.json; 'repo: owner/name' is the existing clone at <repos.root>/repos/<name>. Throws if the repo cannot be found.
 function Resolve-CardRepo([string]$TaskFile) {
     $orchestrator = Get-RepoRoot
-    $own = [pscustomobject]@{ Name = [IO.Path]::GetFileName($orchestrator); Path = $orchestrator; MainBranch = $null; External = $false }
+    $own = [pscustomobject]@{ Name = [IO.Path]::GetFileName($orchestrator); Path = $orchestrator; MainBranch = $null; ConventionsFile = $null; External = $false }
     if (-not (Test-MultiRepo)) { return $own }
     $spec = Get-TaskField $TaskFile 'repo'
     if (-not $spec) { return $own }
     $root = Get-ReposRoot
     $mainBranch = $null
+    $conventions = $null
     if ($spec -match '^[\w.-]+/([\w.-]+)$') {
         $repoName = $Matches[1]
         $path = Join-Path $root "repos/$repoName"
@@ -114,11 +116,13 @@ function Resolve-CardRepo([string]$TaskFile) {
         $entry = Get-RepoCatalogEntry $spec
         $path = if ($entry.PSObject.Properties['path'] -and [string]$entry.path) { Expand-HomePath ([string]$entry.path) } else { Join-Path $root "repos/$repoName" }
         if ($entry.PSObject.Properties['mainBranch'] -and [string]$entry.mainBranch) { $mainBranch = [string]$entry.mainBranch }
+        if ($entry.PSObject.Properties['conventionsFile'] -and [string]$entry.conventionsFile) { $conventions = [string]$entry.conventionsFile }
     }
     else { throw "'repo: $spec' in $TaskFile is not a repo name or owner/name" }
+    if ($repoName -in '.', '..') { throw "'repo: $spec' in $TaskFile is not a repo name or owner/name" }
     $top = if (Test-Path $path -PathType Container) { git -C $path rev-parse --show-toplevel 2>$null }
     if (-not $top) { throw "repo '$spec' is not cloned at $path (clone it there, or set 'path' for it in repos.json)" }
-    [pscustomobject]@{ Name = $repoName; Path = [IO.Path]::GetFullPath($top); MainBranch = $mainBranch; External = $true }
+    [pscustomobject]@{ Name = $repoName; Path = [IO.Path]::GetFullPath($top); MainBranch = $mainBranch; ConventionsFile = $conventions; External = $true }
 }
 
 # Sets $repo (and $target) for the card in $TaskFile. Throws if its repo cannot be found.
@@ -371,7 +375,7 @@ function Get-Prompt([string]$Title, [string]$Id, [string]$TaskPath, [string]$Nam
         '<report-to>'        = $ReportTo
         '<main-branch>'      = Get-MainBranch
         '<orchestrator-root>' = Get-RepoRoot
-        '<conventions-file>' = Get-ConfigValue $config 'conventionsFile'
+        '<conventions-file>' = Get-ConventionsFile
     }
     $modeOnly = '<doc>', '<code-review>', '<report-to>', '<main-branch>', '<orchestrator-root>'
     foreach ($placeholder in $values.Keys) {
@@ -392,6 +396,12 @@ function Get-TaskPath {
     # A card in another repo is not under the worker's worktree, so the worker gets its full path.
     if (Test-ExternalRepo) { return $cardFile -replace '\\', '/' }
     (Join-Path (Get-Config).tasksDir (Split-Path $cardFile -Leaf)) -replace '\\', '/'
+}
+
+# The conventions file the worker follows: the repo's own entry in repos.json if it has one (multi-repo), else config.json 'conventionsFile'.
+function Get-ConventionsFile {
+    if ((Test-ExternalRepo) -and $script:target.ConventionsFile) { return $script:target.ConventionsFile }
+    Get-ConfigValue (Get-Config) 'conventionsFile'
 }
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
