@@ -11,8 +11,9 @@
 
 Finish in this order:
 
-1. Finish the build and run the checks from the worktree root, with whichever of the two scripts below the repo has.
-   The script ends with one result line per check and a total. All must pass. If a check can't be run, say exactly
+1. Finish the build and run the checks from the worktree root. If the repo has `.orclite/hooks/pre-push-check.ps1` or
+   `.orclite/hooks/pre-push-check.sh`, run whichever it has: the script ends with one result line per check and a total.
+   If it has neither, run the checks <conventions-file> describes. All must pass. If a check can't be run, say exactly
    which and why in your report.
    - ps: `pwsh .orclite/hooks/pre-push-check.ps1`
    - sh: `.orclite/hooks/pre-push-check.sh`
