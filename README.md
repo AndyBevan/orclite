@@ -86,14 +86,16 @@ By default a card and the code it changes are in the same repo. With multiple re
 - The worker builds in a worktree of that repo, in `<root>/workspaces/<repo>/<card>`.
 - The worker updates its card in the orchestrator checkout and commits it there. It never pushes.
 - `done` and `clean` check that the card is Done in the orchestrator and that the branch is merged in the card's repo.
+- `wrangle-clean-remote` only works on the orchestrator repo.
+- If `enableMultiRepo` is `false`, a `repo:` line is ignored.
 
 ### Setting it up
 
 1. In `.orclite/config.json` set `"enableMultiRepo": true` and `"repos": { "root": "~/orclite" }`.
-2. Run `setup-repo` once in each repo the cards will build in. A worker will not start in a repo that has not had it.
+2. Run `setup-repo` once in each repo the cards will build in (`-Target <repo>`), and commit what it creates there. A worker will not start in a repo that has not had it.
 3. Add `repo:` to the frontmatter of each card that builds elsewhere:
    - `repo: web-app-2` is looked up in `.orclite/repos.json`, and the card fails to start if it is not there.
-   - `repo: AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app`.
+   - `repo: AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app` (clone it there yourself first; orclite does not clone).
    - No `repo:` line means the orchestrator repo itself, as without the flag.
 
 `.orclite/repos.json`:
@@ -107,4 +109,4 @@ By default a card and the code it changes are in the same repo. With multiple re
 }
 ```
 
-`path` defaults to `<root>/repos/<name>` and `mainBranch` to the one in `config.json`.
+`path` defaults to `<root>/repos/<name>`. `mainBranch` and `conventionsFile` (the file the worker is told to follow) default to the ones in `config.json`, and can be set per repo here.

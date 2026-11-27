@@ -33,7 +33,10 @@ calls `backlog task create`, which does the numbering (`CARD-NNN`), and the file
    a draft (`backlog/drafts/`, id `DRAFT-NNN`).
 5. Do not commit unless the user asks.
 6. Closing notes do not exist at creation: the worker writes them as the task's final summary
-   (`kickoff/KICKOFF.md` in the `card-wrangler` skill). Change a card afterwards with `backlog task edit` (see the `backlog` skill).
+   (`kickoff/KICKOFF_CARD_*.md` in the `card-wrangler` skill). Change a card afterwards with `backlog task edit` (see the `backlog` skill).
+7. If `.orclite/config.json` has `"enableMultiRepo": true` and the card should be built in another repo, `card-new` cannot
+   set that: add a `repo: <name>` line (or `repo: owner/name`) to the card file's frontmatter afterwards, and tell the user
+   which repo you set. Without a `repo:` line the card builds in this repo.
 
 ## Scripts
 
