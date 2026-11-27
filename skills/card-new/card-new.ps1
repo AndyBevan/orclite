@@ -19,6 +19,8 @@ param(
     [string]$Description = (Get-Content (Join-Path $PSScriptRoot 'card-template.md') -Raw -ErrorAction Stop),
     [string[]]$Ac,
     [string]$Model,
+    # Build the card in another repo (multi-repo): adds the label 'repo:<name>' or 'repo:owner/name'.
+    [string]$Repo,
     [string[]]$Dep,
     # Create as a draft (DRAFT-NNN in backlog/drafts/) instead of an active card. Only when the user asks for a draft.
     [switch]$Draft,
@@ -41,5 +43,6 @@ foreach ($a in $Ac) { $cli += '--ac', $a }
 foreach ($d in $Dep) { $cli += '--dep', $d }
 if ($Draft) { $cli += '--draft' }
 if ($Model) { $cli += '-l', "model-$Model" }
+if ($Repo) { $cli += '-l', "repo:$Repo" }
 
 backlog @cli

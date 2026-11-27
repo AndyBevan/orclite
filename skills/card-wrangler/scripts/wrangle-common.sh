@@ -101,8 +101,8 @@ tasks_dir() { cfg .tasksDir; }
 
 # --- multi-repo (config.json 'enableMultiRepo': true) ---------------------------------------------------
 # The orchestrator repo (ORCH) is the one these scripts are installed in: it holds config.json and the cards. A card may name
-# another repo with a 'repo:' frontmatter line, and the worker then builds in a worktree of that repo. REPO is the repo the
-# worker builds in (the orchestrator itself unless the card names another). With the flag off or no 'repo:' line, nothing
+# another repo with a 'repo:<name>' label, and the worker then builds in a worktree of that repo. REPO is the repo the
+# worker builds in (the orchestrator itself unless the card names another). With the flag off or no 'repo:' label, nothing
 # here changes how a card is handled.
 
 multi_repo() { [ "$(cfg .enableMultiRepo)" = true ]; }
@@ -127,15 +127,31 @@ repos_root() {
     expand_home "$root"
 }
 
+# The repo a card's 'repo:<name>' label names (e.g. 'repo:product-a' or 'repo:AndyBevan/product-a'), or nothing. The label is a
+# block list item ('  - repo:product-a') or in a flow list ('labels: [repo:product-a]'), in the frontmatter only.
+card_repo_label() {
+    local line item labels
+    while IFS= read -r line; do
+        if [[ $line =~ ^[[:space:]]+-[[:space:]]+[\"\']?repo:([^[:space:]\"\']+) ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
+        if [[ $line =~ ^labels:[[:space:]]*\[(.*)\] ]]; then
+            labels=${BASH_REMATCH[1]}
+            while IFS= read -r item; do
+                item=$(printf '%s' "$item" | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+\$//")
+                if [[ $item =~ ^repo:(.+)$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
+            done < <(printf '%s\n' "$labels" | tr ',' '\n')
+        fi
+    done < <(frontmatter < "$1")
+}
+
 # Sets REPO, TARGET_EXTERNAL, TARGET_NAME and TARGET_MAIN for the card in file $1: the orchestrator repo unless multi-repo is on
-# and the card names another. 'repo: <name>' is looked up in repos.json (.orclite/, or config.json 'repos.catalog');
-# 'repo: owner/name' is the existing clone at <repos.root>/repos/<name>. On failure it puts the reason in REPO_ERROR and
+# and the card names another. 'repo:<name>' is looked up in repos.json (.orclite/, or config.json 'repos.catalog');
+# 'repo:owner/name' is the existing clone at <repos.root>/repos/<name>. On failure it puts the reason in REPO_ERROR and
 # returns 1. Call it directly, not inside $( ), so the globals are set.
 set_card_repo() {
     local file=$1 spec root name path catalog top main='' conventions=''
     REPO=$ORCH TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$ORCH") TARGET_MAIN='' TARGET_CONVENTIONS='' REPO_ERROR=''
     multi_repo || return 0
-    spec=$(task_field "$file" repo)
+    spec=$(card_repo_label "$file")
     [ -n "$spec" ] || return 0
     root=$(repos_root)
     if [ -z "$root" ]; then
@@ -156,10 +172,10 @@ set_card_repo() {
         main=$(jq -r --arg n "$name" '.repos[$n].mainBranch // empty' "$catalog")
         conventions=$(jq -r --arg n "$name" '.repos[$n].conventionsFile // empty' "$catalog")
     else
-        REPO_ERROR="'repo: $spec' in $file is not a repo name or owner/name"
+        REPO_ERROR="'repo:$spec' in $file is not a repo name or owner/name"
         return 1
     fi
-    case $name in . | ..) REPO_ERROR="'repo: $spec' in $file is not a repo name or owner/name"; return 1 ;; esac
+    case $name in . | ..) REPO_ERROR="'repo:$spec' in $file is not a repo name or owner/name"; return 1 ;; esac
     top=''
     if [ -d "$path" ]; then top=$(git -C "$path" rev-parse --show-toplevel 2>/dev/null); fi
     if [ -z "$top" ]; then REPO_ERROR="repo '$spec' is not cloned at $path (clone it there, or set 'path' for it in repos.json)"; return 1; fi
@@ -291,6 +307,19 @@ worktree_blocker() {
     return 0
 }
 
+# Deletes folder $1, trying again with a growing wait (0.4s doubling to 3s, six tries, about 11s in all) because deletes fail
+# while a process is still exiting. Only likely on Windows (Git Bash): Linux and macOS can delete a folder a process has open,
+# so there the first rm succeeds and this never waits. Returns 1 if it is still there; never fails the script, so the caller can leave it be.
+remove_folder_with_retry() {
+    local dir=$1 delay=0.4 try
+    for try in 1 2 3 4 5 6; do
+        if [ -e "$dir" ]; then rm -rf "$dir" 2>/dev/null; fi
+        if [ ! -e "$dir" ]; then return 0; fi
+        if [ "$try" -lt 6 ]; then sleep "$delay"; case $delay in 0.4) delay=0.8 ;; 0.8) delay=1.6 ;; *) delay=3 ;; esac; fi
+    done
+    return 1
+}
+
 # Removes a worker's worktree ($1, if it has one) and then its branch ($2). If the worktree is still there afterwards, the
 # branch is kept and this returns 1.
 remove_worktree_and_branch() {
@@ -299,7 +328,12 @@ remove_worktree_and_branch() {
         # Recheck just before removing: --force --force discards anything added since the safety checks ran.
         if [ -n "$(git -C "$worktree" status --porcelain --untracked-files=all)" ]; then echo "  $worktree changed since it was checked, not removed"; return 1; fi
         git -C "$REPO" worktree remove --force --force "$worktree"
-        if [ -e "$worktree" ]; then echo "  could not remove $worktree"; return 1; fi
+        if [ -e "$worktree" ]; then
+            # A stopped session's process can hold the folder for a moment after it is killed, and git removes the files but
+            # not the folder (and has already forgotten the worktree). Wait for it, then clean up what is left.
+            if ! remove_folder_with_retry "$worktree"; then echo "  could not remove $worktree"; return 1; fi
+            git -C "$REPO" worktree prune
+        fi
     fi
     git -C "$REPO" branch -D "$branch" >/dev/null 2>&1
     return 0
@@ -355,7 +389,8 @@ remove_worker() {
     echo "remove $worktree, branch $branch and the worker's session"
     if [ "$DRYRUN" = 1 ]; then return 0; fi
     stop_idle_sessions "$NAME" || fail "could not stop the session of '$NAME', so the worktree was left alone"
-    remove_worktree_and_branch "$worktree" "$branch" || fail "could not remove the worktree $worktree"
+    # Not an error: leave the worktree, branch and session as they are, and run done again later.
+    if ! remove_worktree_and_branch "$worktree" "$branch"; then echo "left in place: $worktree, its branch and the session; run done again later"; return 0; fi
     remove_agent_session "$NAME" || fail "could not remove the session of '$NAME'; its worktree and branch are already gone"
 }
 

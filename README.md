@@ -87,16 +87,16 @@ By default a card and the code it changes are in the same repo. With multiple re
 - The worker updates its card in the orchestrator checkout and commits it there. It never pushes.
 - `done` and `clean` check that the card is Done in the orchestrator and that the branch is merged in the card's repo.
 - `wrangle-clean-remote` only works on the orchestrator repo.
-- If `enableMultiRepo` is `false`, a `repo:` line is ignored.
+- If `enableMultiRepo` is `false`, a `repo:` label is ignored.
 
 ### Setting it up
 
 1. In `.orclite/config.json` set `"enableMultiRepo": true` and `"repos": { "root": "~/orclite" }`.
 2. Run `setup-repo` once in each repo the cards will build in (`-Target <repo>`), and commit what it creates there. A worker will not start in a repo that has not had it.
-3. Add `repo:` to the frontmatter of each card that builds elsewhere:
-   - `repo: web-app-2` is looked up in `.orclite/repos.json`, and the card fails to start if it is not there.
-   - `repo: AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app` (clone it there yourself first; orclite does not clone).
-   - No `repo:` line means the orchestrator repo itself, as without the flag.
+3. Give each card that builds elsewhere a `repo:` label (`card-new --repo web-app-2`, or `backlog task edit CARD-<N> -l repo:web-app-2`):
+   - `repo:web-app-2` is looked up in `.orclite/repos.json`, and the card fails to start if it is not there.
+   - `repo:AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app` (clone it there yourself first; orclite does not clone).
+   - No `repo:` label means the orchestrator repo itself, as without the flag.
 
 `.orclite/repos.json`:
 

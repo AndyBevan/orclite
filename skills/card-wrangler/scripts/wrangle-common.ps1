@@ -33,6 +33,15 @@ function Get-TaskField([string]$TaskFile, [string]$Key) {
     $value
 }
 
+# The repo a card's 'repo:<name>' label names (e.g. 'repo:product-a' or 'repo:AndyBevan/product-a'), or $null. The label is a
+# block list item ('  - repo:product-a') or in a flow list ('labels: [repo:product-a]'), in the frontmatter only.
+function Get-CardRepoLabel([string]$TaskFile) {
+    foreach ($line in Get-Frontmatter (Get-Content $TaskFile)) {
+        if ($line -match '^\s+-\s+["'']?repo:([^\s"'']+)' -or $line -match '^labels:\s*\[.*?(?<![\w-])["'']?repo:([^\s,\]"'']+)') { return $Matches[1].Trim() }
+    }
+    $null
+}
+
 # 'CARD-040: Minimal task runner'
 function Get-CardTitle([string]$TaskFile) {
     $id = Get-TaskField $TaskFile 'id'
@@ -60,9 +69,9 @@ function Get-ConfigValue($Config, [string]$Key) {
 
 # --- multi-repo (config.json 'enableMultiRepo': true) ---------------------------------------------------
 # The orchestrator repo is the one these scripts are installed in: it holds config.json and the cards. A card may name
-# another repo with a 'repo:' frontmatter line, and the worker then builds in a worktree of that repo. $repo is the repo
+# another repo with a 'repo:<name>' label, and the worker then builds in a worktree of that repo. $repo is the repo
 # the worker builds in (the orchestrator itself unless the card names another); Get-RepoRoot is always the orchestrator.
-# With the flag off or no 'repo:' line, nothing here changes how a card is handled.
+# With the flag off or no 'repo:' label, nothing here changes how a card is handled.
 
 function Test-MultiRepo { (Get-ConfigValue (Get-Config) 'enableMultiRepo') -eq $true }
 
@@ -96,13 +105,13 @@ function Get-RepoCatalogEntry([string]$Name) {
 
 # Where the card's worker builds: Name, Path (the repo's top level), MainBranch and ConventionsFile (each $null to use
 # config.json's) and External.
-# A card with no 'repo:' line, or any card when the flag is off, builds in the orchestrator repo. 'repo: <name>' is looked up
-# in repos.json; 'repo: owner/name' is the existing clone at <repos.root>/repos/<name>. Throws if the repo cannot be found.
+# A card with no 'repo:' label, or any card when the flag is off, builds in the orchestrator repo. 'repo:<name>' is looked up
+# in repos.json; 'repo:owner/name' is the existing clone at <repos.root>/repos/<name>. Throws if the repo cannot be found.
 function Resolve-CardRepo([string]$TaskFile) {
     $orchestrator = Get-RepoRoot
     $own = [pscustomobject]@{ Name = [IO.Path]::GetFileName($orchestrator); Path = $orchestrator; MainBranch = $null; ConventionsFile = $null; External = $false }
     if (-not (Test-MultiRepo)) { return $own }
-    $spec = Get-TaskField $TaskFile 'repo'
+    $spec = Get-CardRepoLabel $TaskFile
     if (-not $spec) { return $own }
     $root = Get-ReposRoot
     $mainBranch = $null
@@ -118,8 +127,8 @@ function Resolve-CardRepo([string]$TaskFile) {
         if ($entry.PSObject.Properties['mainBranch'] -and [string]$entry.mainBranch) { $mainBranch = [string]$entry.mainBranch }
         if ($entry.PSObject.Properties['conventionsFile'] -and [string]$entry.conventionsFile) { $conventions = [string]$entry.conventionsFile }
     }
-    else { throw "'repo: $spec' in $TaskFile is not a repo name or owner/name" }
-    if ($repoName -in '.', '..') { throw "'repo: $spec' in $TaskFile is not a repo name or owner/name" }
+    else { throw "'repo:$spec' in $TaskFile is not a repo name or owner/name" }
+    if ($repoName -in '.', '..') { throw "'repo:$spec' in $TaskFile is not a repo name or owner/name" }
     $top = if (Test-Path $path -PathType Container) { git -C $path rev-parse --show-toplevel 2>$null }
     if (-not $top) { throw "repo '$spec' is not cloned at $path (clone it there, or set 'path' for it in repos.json)" }
     [pscustomobject]@{ Name = $repoName; Path = [IO.Path]::GetFullPath($top); MainBranch = $mainBranch; ConventionsFile = $conventions; External = $true }
@@ -231,6 +240,18 @@ function Get-WorktreeBlocker([string]$Worktree, [string]$Target) {
     if (-not (Test-Merged $head $Target)) { return "worktree HEAD is not merged into $Target" }
 }
 
+# Deletes a folder, trying again with a growing wait (0.4s doubling to 3s, six tries, about 11s in all) because Windows
+# deletes fail while a process is still exiting. Returns whether it is gone; never throws, so the caller can leave it be.
+function Remove-FolderWithRetry([string]$Path) {
+    $delay = 0.4
+    for ($try = 1; $try -le 6; $try++) {
+        if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue }
+        if (-not (Test-Path -LiteralPath $Path)) { return $true }
+        if ($try -lt 6) { Start-Sleep -Milliseconds ([int]($delay * 1000)); $delay = [Math]::Min($delay * 2, 3) }
+    }
+    $false
+}
+
 # Removes a worker's worktree (if it has one) and then its branch. If the worktree is still there afterwards, the branch
 # is kept and this returns $false.
 function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
@@ -238,7 +259,12 @@ function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
         # Recheck just before removing: --force --force discards anything added since the safety checks ran.
         if (git -C $Worktree status --porcelain --untracked-files=all) { Write-Host "  $Worktree changed since it was checked, not removed" -ForegroundColor Yellow; return $false }
         git -C $repo worktree remove --force --force $Worktree
-        if (Test-Path $Worktree) { Write-Host "  could not remove $Worktree" -ForegroundColor Yellow; return $false }
+        if (Test-Path $Worktree) {
+            # On Windows the stopped session's process can hold the folder for a moment after it is killed, and git removes
+            # the files but not the folder (and has already forgotten the worktree). Wait for it, then clean up what is left.
+            if (-not (Remove-FolderWithRetry $Worktree)) { Write-Host "  could not remove $Worktree" -ForegroundColor Yellow; return $false }
+            git -C $repo worktree prune
+        }
     }
     git -C $repo branch -D $Branch 2>&1 | Out-Null
     $true
@@ -294,7 +320,8 @@ function Remove-Worker {
     Write-Host "remove $worktree, branch $branch and the worker's session"
     if ($DryRun) { return }
     if (-not (Stop-IdleSessions $card)) { Fail "could not stop the session of '$name', so the worktree was left alone" }
-    if (-not (Remove-WorktreeAndBranch $worktree $branch)) { Fail "could not remove the worktree $worktree" }
+    # Not an error: leave the worktree, branch and session as they are, and run done again later.
+    if (-not (Remove-WorktreeAndBranch $worktree $branch)) { Write-Host "left in place: $worktree, its branch and the session; run done again later" -ForegroundColor Yellow; return }
     if (-not (Remove-AgentSession $card)) { exit 1 }
 }
 

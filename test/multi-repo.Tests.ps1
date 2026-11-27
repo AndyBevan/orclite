@@ -1,4 +1,4 @@
-# Multi-repo: a card in the orchestrator repo that names another repo ('repo:' in its frontmatter) is built in a worktree of
+# Multi-repo: a card in the orchestrator repo that names another repo (a 'repo:<name>' label) is built in a worktree of
 # that repo, when config.json has enableMultiRepo. Run through run-tests.ps1, against the fake codex.
 BeforeAll {
     . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
@@ -24,10 +24,12 @@ BeforeAll {
     $OrcliteTest.Config = Get-Content .orclite/config.json -Raw
     Set-Hook ''
 
-    # Names the repo the card builds in (or removes the line), and commits the card.
+    # Gives the card the label 'repo:<name>' (or no labels), and commits the card.
     function Set-CardRepoLine([string]$Repo) {
-        $lines = @(Get-Content $cardFile | Where-Object { $_ -notmatch '^repo:' })
-        if ($Repo) { $lines = $lines[0..1] + "repo: $Repo" + $lines[2..($lines.Count - 1)] }
+        $lines = @(Get-Content $cardFile | Where-Object { $_ -notmatch '^labels:' -and $_ -notmatch '^\s+-\s+["'']?repo:' })
+        $at = [array]::IndexOf($lines, ($lines | Where-Object { $_ -match '^dependencies:' } | Select-Object -First 1))
+        $label = if ($Repo) { @('labels:', "  - repo:$Repo") } else { @('labels: []') }
+        $lines = $lines[0..($at - 1)] + $label + $lines[$at..($lines.Count - 1)]
         Set-Content $cardFile $lines
         git add -A
         git commit -q -m "card repo: $Repo"

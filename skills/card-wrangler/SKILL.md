@@ -57,8 +57,8 @@ A worker is only removed when its card is marked Done on the main branch. For a 
 
 ## Cards in other repos
 
-When `enableMultiRepo` is `true` in `.orclite/config.json`, a card with a `repo:` line in its frontmatter builds in that
-repo instead of this one: `repo: <name>` is looked up in `.orclite/repos.json`, and `repo: owner/name` is the existing clone
+When `enableMultiRepo` is `true` in `.orclite/config.json`, a card with a `repo:` label builds in that
+repo instead of this one: `repo:<name>` is looked up in `.orclite/repos.json`, and `repo:owner/name` is the existing clone
 at `<repos.root>/repos/<name>`. The worker works in `<repos.root>/workspaces/<repo>/<card>` and updates its card here, in this
 checkout (it commits there and never pushes). Nothing changes in how you start a card: run `wrangle start CARD-<N>`. If it
 fails because the repo is not in `repos.json`, is not cloned, or has not had `setup-repo` run, tell the user what it

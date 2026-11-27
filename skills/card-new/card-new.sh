@@ -2,7 +2,7 @@
 # Creates a card (a Backlog.md task) from card-template.md. The sh twin of card-new.ps1.
 #
 # Usage: card-new.sh --title <text> [--type <type>] [--description <markdown>] [--ac <criterion>]... [--model <name>]
-#                    [--dep <card>]... [--draft] [--repo-root <dir>]
+#                    [--repo <name|owner/name>] [--dep <card>]... [--draft] [--repo-root <dir>]
 #
 # Backlog.md does the numbering (DRAFT-NNN for a draft, CARD-NNN for a task) and the file name. A card is created active by
 # default; pass --draft to create a draft the user promotes later. This script supplies the description layout and the
@@ -19,12 +19,12 @@ die() { echo "card-new.sh: $*" >&2; exit 1; }
 
 # Sets title, type, description, have_description, model, draft, repo_root, acs and deps from the arguments.
 parse_args() {
-    title='' type=card description='' have_description=0 model='' draft=0 repo_root=
+    title='' type=card description='' have_description=0 model='' repo='' draft=0 repo_root=
     acs=() deps=()
     while [ $# -gt 0 ]; do
         case $1 in
             --draft) draft=1 ;;
-            --title | --type | --description | --ac | --model | --dep | --repo-root)
+            --title | --type | --description | --ac | --model | --repo | --dep | --repo-root)
                 [ $# -ge 2 ] || die "$1 needs a value"
                 case $1 in
                     --title) title=$2 ;;
@@ -32,6 +32,7 @@ parse_args() {
                     --description) description=$2; have_description=1 ;;
                     --ac) acs+=("$2") ;;
                     --model) model=$2 ;;
+                    --repo) repo=$2 ;;
                     --dep) deps+=("$2") ;;
                     --repo-root) repo_root=$2 ;;
                 esac
@@ -58,6 +59,7 @@ build_cli() {
     for d in ${deps[@]+"${deps[@]}"}; do cli+=(--dep "$d"); done
     if [ $draft -eq 1 ]; then cli+=(--draft); fi
     if [ -n "$model" ]; then cli+=(-l "model-$model"); fi
+    if [ -n "$repo" ]; then cli+=(-l "repo:$repo"); fi
 }
 
 parse_args "$@"
