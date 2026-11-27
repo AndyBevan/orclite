@@ -63,7 +63,7 @@ function Add-Worktree {
     if (-not $Branch -or -not $Path) { throw 'Create needs -Branch and -Path' }
     $worktreePath = [IO.Path]::GetFullPath($Path, $repoDir)
     Invoke-Git @('worktree', 'add', '-q', '-b', $Branch, $worktreePath, $Base) | Out-Null
-    $hook = Join-Path (Get-RepoRoot) '.orclite/hooks/post-worktree-create.ps1'
+    $hook = Join-Path (Invoke-Git @('rev-parse', '--show-toplevel')) '.orclite/hooks/post-worktree-create.ps1'
     if (Test-Path $hook) {
         # The hook runs in the new worktree and takes no arguments. Its output goes to stderr, so it never mixes with
         # what this script returns.

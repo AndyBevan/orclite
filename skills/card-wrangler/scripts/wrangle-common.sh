@@ -8,14 +8,16 @@
 #
 # Conventions: a function that can fail the whole run calls `fail`; a yes/no function returns 0 or 1; a function that
 # "throws" in the PowerShell version prints its message and returns 1, and its caller decides what to do with it.
-# The state a verb works on is in globals: REPO, CARD_FILE, NAME (set by init_task) and VERB, TASK,
+# The state a verb works on is in globals: REPO (the repo the card builds in), TARGET_EXTERNAL, TARGET_NAME, TARGET_MAIN,
+# TARGET_CONVENTIONS, CARD_FILE, NAME (set by init_task) and VERB, TASK,
 # MESSAGE, ORCHESTRATOR, DRYRUN (set by parse_args).
 
 shopt -u patsub_replacement 2>/dev/null   # bash 5.2: a "&" in a ${x//a/b} replacement would otherwise be special
 
 WRANGLE_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$WRANGLE_SCRIPTS_DIR/repo-root.sh"
-ORCLITE_DIR="$(get_repo_root || exit 1)/.orclite"
+ORCH="$(get_repo_root || exit 1)"   # the orchestrator repo: the one these scripts are installed in
+ORCLITE_DIR="$ORCH/.orclite"
 KICKOFF_DIR="$(dirname "$WRANGLE_SCRIPTS_DIR")/kickoff"
 CONFIG_FILE="$ORCLITE_DIR/config.json"
 
@@ -84,7 +86,7 @@ card_title() {
 }
 
 # --- config.json (read with jq) -------------------------------------------------------------
-# Repo-specific values (task folder, branch) live there, not in the md files. tasksDir, mode and worktree.baseDir are
+# Repo-specific values (task folder, branch) live there, not in the md files. tasksDir, workflowMode and worktree.baseDir are
 # required. mainBranch defaults to main. The other (conventionsFile) are needed only if KICKOFF.md use their placeholders.
 
 config_check() {
@@ -92,10 +94,101 @@ config_check() {
     jq -e 'type == "object" and has("tasksDir")' "$CONFIG_FILE" >/dev/null 2>&1 || fail "config.json has no 'tasksDir'"
 }
 
-# The value of a jq path in the config (cfg .mode, cfg .worktree.baseDir), or nothing if it is not there.
+# The value of a jq path in the config (cfg .workflowMode, cfg .worktree.baseDir), or nothing if it is not there.
 cfg() { jq -r "($1) // empty" "$CONFIG_FILE"; }
 
 tasks_dir() { cfg .tasksDir; }
+
+# --- multi-repo (config.json 'enableMultiRepo': true) ---------------------------------------------------
+# The orchestrator repo (ORCH) is the one these scripts are installed in: it holds config.json and the cards. A card may name
+# another repo with a 'repo:<name>' label, and the worker then builds in a worktree of that repo. REPO is the repo the
+# worker builds in (the orchestrator itself unless the card names another). With the flag off or no 'repo:' label, nothing
+# here changes how a card is handled.
+
+multi_repo() { [ "$(cfg .enableMultiRepo)" = true ]; }
+
+# True when the current card builds in a repo other than the orchestrator.
+external_repo() { [ "${TARGET_EXTERNAL:-0}" = 1 ]; }
+
+expand_home() {
+    local p=$1
+    case $p in
+        '~') p=$HOME ;;
+        '~/'*) p=$HOME/${p#'~/'} ;;
+    esac
+    normalize_path "$p" "$ORCH"
+}
+
+# config.json 'repos.root': the folder with repos/ (the clones) and workspaces/ (the worktrees). Empty if it is not set.
+repos_root() {
+    local root
+    root=$(cfg .repos.root)
+    [ -n "$root" ] || return 0
+    expand_home "$root"
+}
+
+# The repo a card's 'repo:<name>' label names (e.g. 'repo:product-a' or 'repo:AndyBevan/product-a'), or nothing. The label is a
+# block list item ('  - repo:product-a') or in a flow list ('labels: [repo:product-a]'), in the frontmatter only.
+card_repo_label() {
+    local line item labels
+    while IFS= read -r line; do
+        if [[ $line =~ ^[[:space:]]+-[[:space:]]+[\"\']?repo:([^[:space:]\"\']+) ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
+        if [[ $line =~ ^labels:[[:space:]]*\[(.*)\] ]]; then
+            labels=${BASH_REMATCH[1]}
+            while IFS= read -r item; do
+                item=$(printf '%s' "$item" | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+\$//")
+                if [[ $item =~ ^repo:(.+)$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; return 0; fi
+            done < <(printf '%s\n' "$labels" | tr ',' '\n')
+        fi
+    done < <(frontmatter < "$1")
+}
+
+# Sets REPO, TARGET_EXTERNAL, TARGET_NAME and TARGET_MAIN for the card in file $1: the orchestrator repo unless multi-repo is on
+# and the card names another. 'repo:<name>' is looked up in repos.json (.orclite/, or config.json 'repos.catalog');
+# 'repo:owner/name' is the existing clone at <repos.root>/repos/<name>. On failure it puts the reason in REPO_ERROR and
+# returns 1. Call it directly, not inside $( ), so the globals are set.
+set_card_repo() {
+    local file=$1 spec root name path catalog top main='' conventions=''
+    REPO=$ORCH TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$ORCH") TARGET_MAIN='' TARGET_CONVENTIONS='' REPO_ERROR=''
+    multi_repo || return 0
+    spec=$(card_repo_label "$file")
+    [ -n "$spec" ] || return 0
+    root=$(repos_root)
+    if [ -z "$root" ]; then
+        REPO_ERROR="config.json has 'enableMultiRepo': true but no 'repos.root' (for example \"repos\": { \"root\": \"~/orclite\" })"
+        return 1
+    fi
+    if [[ $spec =~ ^[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+)$ ]]; then
+        name=${BASH_REMATCH[1]}
+        path="$root/repos/$name"
+    elif [[ $spec =~ ^[A-Za-z0-9_.-]+$ ]]; then
+        name=$spec
+        catalog=$(cfg .repos.catalog)
+        catalog="$ORCLITE_DIR/${catalog:-repos.json}"
+        if [ ! -f "$catalog" ]; then REPO_ERROR="repo '$name' is not in the catalog: $catalog does not exist"; return 1; fi
+        if ! jq -e --arg n "$name" '.repos | has($n)' "$catalog" >/dev/null 2>&1; then REPO_ERROR="repo '$name' is not in $catalog"; return 1; fi
+        path=$(jq -r --arg n "$name" '.repos[$n].path // empty' "$catalog")
+        if [ -n "$path" ]; then path=$(expand_home "$path"); else path="$root/repos/$name"; fi
+        main=$(jq -r --arg n "$name" '.repos[$n].mainBranch // empty' "$catalog")
+        conventions=$(jq -r --arg n "$name" '.repos[$n].conventionsFile // empty' "$catalog")
+    else
+        REPO_ERROR="'repo:$spec' in $file is not a repo name or owner/name"
+        return 1
+    fi
+    case $name in . | ..) REPO_ERROR="'repo:$spec' in $file is not a repo name or owner/name"; return 1 ;; esac
+    top=''
+    if [ -d "$path" ]; then top=$(git -C "$path" rev-parse --show-toplevel 2>/dev/null); fi
+    if [ -z "$top" ]; then REPO_ERROR="repo '$spec' is not cloned at $path (clone it there, or set 'path' for it in repos.json)"; return 1; fi
+    REPO=$top TARGET_EXTERNAL=1 TARGET_NAME=$name TARGET_MAIN=$main TARGET_CONVENTIONS=$conventions
+}
+
+# A worker needs the repo's own hooks (.orclite/hooks, made by setup-repo): without them it would build in an unprepared
+# worktree. Only a repo other than the orchestrator can be missing them here.
+assert_repo_set_up() {
+    external_repo || return 0
+    compgen -G "$REPO/.orclite/hooks/post-worktree-create.*" >/dev/null ||
+        fail "repo '$TARGET_NAME' is not set up for orclite (no .orclite/hooks). Run once: $WRANGLE_SCRIPTS_DIR/setup-repo.sh --target $REPO"
+}
 
 # Find the task file for CARD-40 / card-040 / 40 in the configured task folder. Exactly one must match, so a typo
 # fails here rather than launching a worker on the wrong task.
@@ -158,6 +251,8 @@ branch_prefix() {
 # to the repo; {repo} is the repo folder name.
 worktree_path() {
     local base repo_name
+    # A card in another repo (multi-repo) goes in <repos.root>/workspaces/<repo>/<name> instead.
+    if external_repo; then printf '%s/workspaces/%s/%s' "$(repos_root)" "$TARGET_NAME" "$1"; return 0; fi
     base=$(cfg .worktree.baseDir)
     [ -n "$base" ] || fail "config.json has no 'worktree.baseDir'"
     repo_name=$(basename "$REPO")
@@ -212,6 +307,19 @@ worktree_blocker() {
     return 0
 }
 
+# Deletes folder $1, trying again with a growing wait (0.4s doubling to 3s, six tries, about 11s in all) because deletes fail
+# while a process is still exiting. Only likely on Windows (Git Bash): Linux and macOS can delete a folder a process has open,
+# so there the first rm succeeds and this never waits. Returns 1 if it is still there; never fails the script, so the caller can leave it be.
+remove_folder_with_retry() {
+    local dir=$1 delay=0.4 try
+    for try in 1 2 3 4 5 6; do
+        if [ -e "$dir" ]; then rm -rf "$dir" 2>/dev/null; fi
+        if [ ! -e "$dir" ]; then return 0; fi
+        if [ "$try" -lt 6 ]; then sleep "$delay"; case $delay in 0.4) delay=0.8 ;; 0.8) delay=1.6 ;; *) delay=3 ;; esac; fi
+    done
+    return 1
+}
+
 # Removes a worker's worktree ($1, if it has one) and then its branch ($2). If the worktree is still there afterwards, the
 # branch is kept and this returns 1.
 remove_worktree_and_branch() {
@@ -220,7 +328,12 @@ remove_worktree_and_branch() {
         # Recheck just before removing: --force --force discards anything added since the safety checks ran.
         if [ -n "$(git -C "$worktree" status --porcelain --untracked-files=all)" ]; then echo "  $worktree changed since it was checked, not removed"; return 1; fi
         git -C "$REPO" worktree remove --force --force "$worktree"
-        if [ -e "$worktree" ]; then echo "  could not remove $worktree"; return 1; fi
+        if [ -e "$worktree" ]; then
+            # A stopped session's process can hold the folder for a moment after it is killed, and git removes the files but
+            # not the folder (and has already forgotten the worktree). Wait for it, then clean up what is left.
+            if ! remove_folder_with_retry "$worktree"; then echo "  could not remove $worktree"; return 1; fi
+            git -C "$REPO" worktree prune
+        fi
     fi
     git -C "$REPO" branch -D "$branch" >/dev/null 2>&1
     return 0
@@ -231,6 +344,7 @@ remove_worktree_and_branch() {
 # defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets VERB, TASK, MESSAGE and DRYRUN; invoke_verb runs it.
 
 start_worker() {
+    assert_repo_set_up
     assert_task_committed
     local orchestrator branch worktree prompt out
     orchestrator=$(orchestrator_name)
@@ -275,7 +389,8 @@ remove_worker() {
     echo "remove $worktree, branch $branch and the worker's session"
     if [ "$DRYRUN" = 1 ]; then return 0; fi
     stop_idle_sessions "$NAME" || fail "could not stop the session of '$NAME', so the worktree was left alone"
-    remove_worktree_and_branch "$worktree" "$branch" || fail "could not remove the worktree $worktree"
+    # Not an error: leave the worktree, branch and session as they are, and run done again later.
+    if ! remove_worktree_and_branch "$worktree" "$branch"; then echo "left in place: $worktree, its branch and the session; run done again later"; return 0; fi
     remove_agent_session "$NAME" || fail "could not remove the session of '$NAME'; its worktree and branch are already gone"
 }
 
@@ -284,8 +399,10 @@ remove_worker() {
 # skipped and the reason printed.
 clear_workers() {
     local target card file branch worktree has_worktree skip
-    target=$(merge_target)
     while IFS="$(printf '\t')" read -r card file <&3; do
+        # Each card is checked against its own repo (the orchestrator's, unless the card names another).
+        if ! set_card_repo "$ORCH/$(tasks_dir)/$file"; then echo "skip   $card: $REPO_ERROR"; continue; fi
+        target=$(merge_target)
         branch=$(worker_branch "$card")
         worktree=$(worker_worktree "$card")
         has_worktree=no
@@ -350,22 +467,23 @@ parse_args() {
     esac
 }
 
-# KICKOFF.md, then the files for config.json 'mode' (below), then the repo's own KICKOFF_CUSTOM.md at the end if
-# it has one. Printed as it is, trailing newlines included.
+# The prompt is four pieces, one file each: KICKOFF.md (what every worker is told), then KICKOFF_CARD_LOCAL.md or
+# KICKOFF_CARD_MULTI_REPO.md (where the card lives and how to update it: the two cases of enableMultiRepo), then
+# KICKOFF_WORKFLOW_<workflowMode>.md for config.json 'workflowMode' (how far the worker goes and how it reports), then the repo's own
+# KICKOFF_CUSTOM.md at the end if it has one. Each piece covers one choice, so they combine in any way. Printed as it is,
+# trailing newlines included.
 kickoff_template() {
-    local mode parts part text piece custom
-    mode=$(cfg .mode)
+    local mode card text piece custom
+    mode=$(cfg .workflowMode)
     case $mode in
-        MINIMAL) parts=REPORT_ON ;;
-        FULL_AUTO_LOCAL) parts='FULL_AUTO_LOCAL REPORT_ON' ;;
-        NOREPORT) parts=REPORT_NONE ;;
-        *) fail "config.json 'mode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
+        MINIMAL | FULL_AUTO_LOCAL | NOREPORT) ;;
+        *) fail "config.json 'workflowMode' must be one of MINIMAL, FULL_AUTO_LOCAL, NOREPORT, not '$mode'" ;;
     esac
+    card=LOCAL
+    if external_repo; then card=MULTI_REPO; fi
     read_file text "$KICKOFF_DIR/KICKOFF.md"
-    for part in $parts; do
-        read_file piece "$KICKOFF_DIR/KICKOFF_$part.md"
-        text+=$piece
-    done
+    read_file piece "$KICKOFF_DIR/KICKOFF_CARD_$card.md"; text+=$piece
+    read_file piece "$KICKOFF_DIR/KICKOFF_WORKFLOW_$mode.md"; text+=$piece
     custom="$ORCLITE_DIR/KICKOFF_CUSTOM.md"
     if [ -f "$custom" ]; then read_file piece "$custom"; text+=$piece; fi
     printf '%s' "$text"
@@ -400,16 +518,28 @@ get_prompt() {
     fill_placeholder '<code-review>' "$5" 1
     fill_placeholder '<report-to>' "$6" 1
     fill_placeholder '<main-branch>' "$(main_branch)" 1
-    fill_placeholder '<conventions-file>' "$(cfg .conventionsFile)" 0
+    fill_placeholder '<orchestrator-root>' "$ORCH" 1
+    fill_placeholder '<conventions-file>' "$(conventions_file)" 0
     printf '%s' "$PROMPT"
 }
 
 # The path of the task file as the worker sees it, relative to the repo root.
-task_path() { printf '%s/%s' "$(tasks_dir)" "$(basename "$CARD_FILE")"; }
+task_path() {
+    # A card in another repo is not under the worker's worktree, so the worker gets its full path.
+    if external_repo; then printf '%s' "$CARD_FILE"; return 0; fi
+    printf '%s/%s' "$(tasks_dir)" "$(basename "$CARD_FILE")"
+}
+
+# The conventions file the worker follows: the repo's own entry in repos.json if it has one (multi-repo), else config.json 'conventionsFile'.
+conventions_file() {
+    if external_repo && [ -n "$TARGET_CONVENTIONS" ]; then printf '%s' "$TARGET_CONVENTIONS"; return 0; fi
+    cfg .conventionsFile
+}
 
 # The branch the worker merges into (config.json 'mainBranch', default main).
 main_branch() {
     local main
+    if external_repo && [ -n "$TARGET_MAIN" ]; then printf '%s' "$TARGET_MAIN"; return 0; fi
     main=$(cfg .mainBranch)
     printf '%s' "${main:-main}"
 }
@@ -417,6 +547,8 @@ main_branch() {
 # The worker's worktree is made from the committed main branch, so a task that is untracked or edited but not committed
 # (promoting a draft or editing a task leaves it that way) would be missing or stale there.
 assert_task_committed() {
+    # A card in another repo stays in the orchestrator checkout: the worker's worktree is made from the other repo.
+    if external_repo; then return 0; fi
     if [ -n "$(git -C "$REPO" status --porcelain -- "$CARD_FILE")" ]; then
         fail "the task file is untracked or has uncommitted changes: commit it first, because the worker's worktree is made from the committed main branch ($CARD_FILE)"
     fi
@@ -449,12 +581,13 @@ assert_safe_to_remove() {
 # Sets REPO to the repo being worked on. `clean` uses it because it works on every card, not one.
 init_repo() {
     REPO=$(get_repo_root) || fail "cannot find the repo root"
+    TARGET_EXTERNAL=0 TARGET_NAME=$(basename "$REPO") TARGET_MAIN='' TARGET_CONVENTIONS=''
 }
 
 # The task files in the task folder, one path per line. Files that are not named "card-<N> - <title>.md" are ignored.
 card_files() {
     local f
-    for f in "$REPO/$(tasks_dir)"/card-*.md; do
+    for f in "$ORCH/$(tasks_dir)"/card-*.md; do
         [ -e "$f" ] || continue
         if [[ ${f##*/} =~ ^card-[0-9]+\ -\  ]]; then printf '%s\n' "$f"; fi
     done
@@ -478,16 +611,22 @@ all_cards() {
 # file name. A branch with no commits is trivially "merged", so merged alone does not mean finished.
 card_done() {
     local text
+    # A card in another repo is updated by its worker in the orchestrator checkout (not pushed), so read it there.
+    if external_repo; then
+        [ -f "$ORCH/$(tasks_dir)/$1" ] && frontmatter < "$ORCH/$(tasks_dir)/$1" | grep -Eq '^status:[[:space:]]*Done[[:space:]]*$'
+        return
+    fi
     text=$(git -C "$REPO" show "$2:$(tasks_dir)/$1" 2>/dev/null) || return 1
     printf '%s\n' "$text" | frontmatter | grep -Eq '^status:[[:space:]]*Done[[:space:]]*$'
 }
 
-# Sets REPO (the repo this script is in), CARD_FILE (the task file for CARD-40 / card-040 / 40) and NAME.
+# Sets REPO (the repo the card builds in: this one unless the card names another), CARD_FILE (the task file for CARD-40 / card-040 / 40) and NAME.
 # Session, worktree and branch are named after the padded id (card-040): short enough for the Windows 260-character path
 # limit that node_modules would otherwise hit.
 init_task() {
     init_repo
     config_check
     CARD_FILE=$(resolve_task_file "$1")
+    set_card_repo "$CARD_FILE" || fail "$REPO_ERROR"
     NAME=$(card_name "$CARD_FILE")
 }

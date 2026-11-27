@@ -46,4 +46,4 @@ if (Test-Path $config) {
     }
     finally { Pop-Location }
 }
-Write-Host "Done. Edit .orclite/config.json (conventionsFile, mode) and .orclite/hooks/post-worktree-create.$Flavor for this repo."
+Write-Host "Done. Edit .orclite/config.json (conventionsFile, workflowMode) and .orclite/hooks/post-worktree-create.$Flavor for this repo."

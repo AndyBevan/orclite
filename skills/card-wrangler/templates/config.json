@@ -3,7 +3,8 @@
   "mainBranch": "main",
   "conventionsFile": "AGENTS.md",
   "agent": "claude",
-  "mode": "MINIMAL",
+  "workflowMode": "MINIMAL",
+  "enableMultiRepo": false,
   "worktree": {
     "manager": "git-scripts",
     "branchPrefix": "worktree-",

@@ -5,10 +5,11 @@
 .DESCRIPTION
     Same idea as wrangle-claude.ps1, but Codex has no background-session manager here, so this script makes the
     worktree itself and tracks the worker process. The prompt comes from
-    ../kickoff and the settings from .orclite/config.json. The repo is the one that contains this script. Codex ignores any
+    ../kickoff and the settings from .orclite/config.json. The orchestrator repo is the one that contains this script. With enableMultiRepo, a card can name another repo for its worker to build in (see Multiple repos in the README). Codex ignores any
     'model-<name>' label on the task.
 
-    The worktree is a sibling folder (<repo>-card-040-codex) on branch card-040-codex, so it never clashes with a
+    The worktree is card-040-codex in worktree.baseDir (or <repos.root>/workspaces/<repo>/ for a card in another repo), on
+    branch card-040-codex, so it never clashes with a
     Claude worker on the same card. Worker state (prompt, events, errors, pid) is in <git dir>/wrangle-workers/<card>,
     which git never tracks.
 

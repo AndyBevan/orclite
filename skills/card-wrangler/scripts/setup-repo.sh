@@ -71,4 +71,4 @@ parse_args "$@"
 if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'; fi
 copy_templates
 init_backlog
-echo "Done. Edit .orclite/config.json (conventionsFile, mode) and .orclite/hooks/post-worktree-create.$flavor for this repo."
+echo "Done. Edit .orclite/config.json (conventionsFile, workflowMode) and .orclite/hooks/post-worktree-create.$flavor for this repo."

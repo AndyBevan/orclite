@@ -67,12 +67,12 @@ Describe "install and prompts [$env:ORCLITE_FLAVOR]" {
             $r.Text | Should -Match 'CUSTOM-MARKER'
         }
 
-        It 'mode <Mode> picks the end of the prompt' -ForEach @(
+        It 'workflowMode <Mode> picks the end of the prompt' -ForEach @(
             @{ Mode = 'MINIMAL'; Expected = 'NEEDS-INPUT' }
             @{ Mode = 'FULL_AUTO_LOCAL'; Expected = 'pre-push-check\.(ps1|sh)' }
             @{ Mode = 'NOREPORT'; Expected = 'Send no message' }
         ) {
-            Set-ConfigValue 'mode' $Mode
+            Set-ConfigValue 'workflowMode' $Mode
             $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
             $r.Code | Should -Be 0
             $r.Text | Should -Not -Match $unfilled
@@ -90,8 +90,8 @@ Describe "install and prompts [$env:ORCLITE_FLAVOR]" {
             $r.Text | Should -Match 'KICKOFF\.md'
         }
 
-        It 'an unknown mode fails and names it' {
-            Set-ConfigValue 'mode' 'NOSUCHMODE'
+        It 'an unknown workflowMode fails and names it' {
+            Set-ConfigValue 'workflowMode' 'NOSUCHMODE'
             $r = Invoke-Wrangle 'start', 'CARD-001', '-DryRun'
             $r.Code | Should -Not -Be 0
             $r.Text | Should -Match 'NOSUCHMODE'

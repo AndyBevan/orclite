@@ -33,11 +33,14 @@ calls `backlog task create`, which does the numbering (`CARD-NNN`), and the file
    a draft (`backlog/drafts/`, id `DRAFT-NNN`).
 5. Do not commit unless the user asks.
 6. Closing notes do not exist at creation: the worker writes them as the task's final summary
-   (`kickoff/KICKOFF.md` in the `card-wrangler` skill). Change a card afterwards with `backlog task edit` (see the `backlog` skill).
+   (`kickoff/KICKOFF_CARD_*.md` in the `card-wrangler` skill). Change a card afterwards with `backlog task edit` (see the `backlog` skill).
+7. If `.orclite/config.json` has `"enableMultiRepo": true` and the card should be built in another repo, pass `repo`
+   (label `repo:<name>` or `repo:owner/name`) and tell the user which repo you set. Without a `repo:` label the card builds
+   in this repo.
 
 ## Scripts
 
-Options: `type` (optional, passed through as given), `model` (label `model-<name>`; the worker runs on it), `dep` (cards it
+Options: `type` (optional, passed through as given), `model` (label `model-<name>`; the worker runs on it), `repo` (label `repo:<name>`; multi-repo only), `dep` (cards it
 waits for), `draft` (create as a draft; see steps 3 and 4).
 
 `<skill>` is this skill's folder: `.claude/skills/card-new` for Claude, `.agents/skills/card-new` for Codex. Both scripts are
@@ -47,7 +50,7 @@ installed: use the section for the shell you have (sh, or ps for PowerShell).
 
 #### Command
 
-`--title`, `--description`, `--ac` and `--dep` (repeat for more than one), `--type`, `--model`, `--draft`. `$d` is the
+`--title`, `--description`, `--ac` and `--dep` (repeat for more than one), `--type`, `--model`, `--repo`, `--draft`. `$d` is the
 description text (see below).
 
 ```bash
@@ -71,7 +74,7 @@ EOF
 
 #### Command
 
-`-Title`, `-Description`, `-Ac` and `-Dep` (arrays), `-Type`, `-Model`, `-Draft`. `$d` is the description text (see below).
+`-Title`, `-Description`, `-Ac` and `-Dep` (arrays), `-Type`, `-Model`, `-Repo`, `-Draft`. `$d` is the description text (see below).
 
 ```powershell
 <skill>/card-new.ps1 -Title "Add retry to scan runs" -Description $d -Ac "one","two" -Model haiku -Dep CARD-40
