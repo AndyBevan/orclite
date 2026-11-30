@@ -44,7 +44,7 @@ Options: `type` (optional, passed through as given), `model` (label `model-<name
 waits for), `draft` (create as a draft; see steps 3 and 4).
 
 `<skill>` is this skill's folder: `.claude/skills/card-new` for Claude, `.agents/skills/card-new` for Codex. Both scripts are
-installed: use the section for the shell you have (sh, or ps for PowerShell).
+installed: use the section for your platform: on Windows always ps (PowerShell, run with `pwsh`), on macOS and Linux sh.
 
 ### sh
 

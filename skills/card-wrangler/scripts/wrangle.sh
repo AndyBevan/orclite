@@ -11,6 +11,10 @@
 #   wrangle.sh start CARD-40
 #   wrangle.sh logs card-040
 
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) echo "FAIL: on Windows use wrangle.ps1 (run it with pwsh); the sh launcher cannot find the calling Claude session under Git Bash." >&2; exit 1 ;;
+esac
+
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$dir/repo-root.sh"
 config="$(get_repo_root || exit 1)/.orclite/config.json"

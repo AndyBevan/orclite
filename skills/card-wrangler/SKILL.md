@@ -68,7 +68,7 @@ says; don't clone or set it up yourself. See the Multiple repos section of the R
 
 Run from the repo root. The scripts are in `<skill>/scripts/`, where `<skill>` is this skill's folder:
 `.claude/skills/card-wrangler` for Claude, `.agents/skills/card-wrangler` for Codex. Both flavors are installed: use the column
-for the shell you have (run the ps ones with `pwsh`). The rest of this skill calls them `wrangle <verb>` and `wrangle-clean-remote`.
+for your platform: on Windows always the ps column (run with `pwsh`), on macOS and Linux the sh column. The rest of this skill calls them `wrangle <verb>` and `wrangle-clean-remote`.
 
 | Command | sh | ps |
 |---|---|---|

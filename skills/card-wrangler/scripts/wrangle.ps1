@@ -30,6 +30,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { throw 'On macOS and Linux use wrangle.sh.' }
 . (Join-Path $PSScriptRoot 'repo-root.ps1')
 try { $configPath = Join-Path (Get-RepoRoot) '.orclite/config.json' }
 catch { Write-Host "FAIL: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
