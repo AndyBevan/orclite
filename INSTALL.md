@@ -1,9 +1,25 @@
+Looking to just tell your agent to figure it out and get going? See the [Quick start](README.md#quick-start).
+
+# Contents
+
+- [Requirements](#requirements)
 - [Install in two steps](#install-in-two-steps)
 - [Install Options](#install-options)
   - [npx skills](#npx-skills)
     - [Over SSH](#over-ssh-private-repo-or-no-https-login)
   - [Download or clone](#download-or-clone)
 - [After installing](#after-installing)
+
+# Requirements
+
+The [Quick start](README.md#quick-start) prompts check all of this for you. You need `git`, the `claude` or `codex` CLI, and the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, plus one of:
+
+- **PowerShell:** `pwsh` 7.3 or later (Windows, Linux, macOS).
+- **bash:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
+
+orclite does not install `backlog` for you. Install it with `npm i -g backlog.md` (or `bun add -g backlog.md`, or `brew install backlog-md`); see the [Backlog.md repo](https://github.com/MrLesk/Backlog.md) for more options.
+
+The skills carry both a PowerShell and a bash version of every script, and they behave the same.
 
 # Install in two steps
 
