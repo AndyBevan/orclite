@@ -1,0 +1,35 @@
+name: Tests
+
+# Run by hand (Actions > Tests > Run workflow), and by the release workflow. Not on pushes or pull requests.
+# Each job runs what run-tests.ps1 -Flavor both runs on a Windows machine: the ps1 scripts on Windows, and the sh scripts
+# on Linux (where run-tests.ps1 runs them directly, as it does inside WSL).
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  ps1:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test tools
+        shell: pwsh
+        run: |
+          npm install -g backlog.md
+          ./eng/dev-install.ps1
+      - name: Run the ps1 tests
+        shell: pwsh
+        run: ./test/run-tests.ps1 -Flavor ps1
+
+  sh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test tools
+        shell: pwsh
+        run: |
+          npm install -g backlog.md
+          ./eng/dev-install.ps1
+      - name: Run the sh tests
+        shell: pwsh
+        run: ./test/run-tests.ps1 -Flavor sh

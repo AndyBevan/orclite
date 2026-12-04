@@ -2,8 +2,9 @@
 .SYNOPSIS
     Tag the release commit with an annotated vX.Y.Z and push the tag. Pushing the tag starts the release workflow.
 .DESCRIPTION
-    Reads the version from the skills (they must all agree), checks the working tree is clean and HEAD is the commit
-    bump.ps1 made, tags HEAD `v<version>` and pushes that tag. With -NoPush it only makes the tag.
+    Reads the version from the skills (they must all agree), checks the working tree is clean, the branch is -Branch
+    (default main) and, unless -NoPush, HEAD is the same commit as <remote>/<branch>. Tags HEAD `v<version>` and pushes that
+    tag. With -NoPush it only makes the tag.
 .EXAMPLE
     pwsh eng/release/tag.ps1
 #>
@@ -12,6 +13,8 @@ param(
     # The repo root (holds skills/).
     [string]$Root = (Split-Path $PSScriptRoot -Parent | Split-Path -Parent),
     [string]$Remote = 'origin',
+    # The branch releases are tagged on.
+    [string]$Branch = 'main',
     [switch]$NoPush
 )
 
@@ -29,8 +32,13 @@ function Get-SkillsVersion {
 if (git -C $Root status --porcelain) { throw 'The working tree is not clean.' }
 
 $tag = "v$(Get-SkillsVersion)"
-$subject = git -C $Root log -1 --format=%s
-if ($subject -ne "Release $tag") { throw "HEAD is '$subject', not 'Release $tag'. Run bump.ps1 first, and tag straight after." }
+$current = git -C $Root branch --show-current
+if ($current -ne $Branch) { throw "On branch '$current', not '$Branch'. Releases are tagged on $Branch." }
+if (-not $NoPush) {
+    git -C $Root fetch -q $Remote $Branch
+    if ($LASTEXITCODE -ne 0) { throw "git fetch $Remote $Branch failed" }
+    if ((git -C $Root rev-parse HEAD) -ne (git -C $Root rev-parse FETCH_HEAD)) { throw "HEAD is not the same commit as $Remote/$Branch. Push (or pull) first." }
+}
 if (git -C $Root tag --list $tag) { throw "Tag $tag already exists." }
 
 git -C $Root tag -a $tag -m $tag
