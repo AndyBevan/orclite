@@ -17,7 +17,7 @@ $Target = (Resolve-Path $Target).Path
 if (-not $ProjectName) { $ProjectName = Split-Path $Target -Leaf }
 $PSNativeCommandArgumentPassing = 'Standard'
 $templates = Join-Path $PSScriptRoot '../templates'
-if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
+if (-not (Test-Path (Join-Path $Target 'backlog/config.yml')) -and -not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH. Install it with: npm i -g backlog.md (see https://github.com/MrLesk/Backlog.md)' }
 
 foreach ($file in 'config.json', "post-worktree-create.$Flavor", "pre-push-check.$Flavor") {
     $rel = if ($file -eq 'config.json') { $file } else { "hooks/$file" }
@@ -32,7 +32,7 @@ $config = Join-Path $Target 'backlog/config.yml'
 if (Test-Path $config) {
     Write-Host 'skip  backlog/config.yml (exists)'
 } else {
-    if (-not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH' }
+    if (-not (Get-Command backlog -ErrorAction SilentlyContinue)) { throw 'backlog CLI not on PATH. Install it with: npm i -g backlog.md (see https://github.com/MrLesk/Backlog.md)' }
     Push-Location $Target
     try {
         # No agent-instruction block: Backlog.md's "read the overview first" text costs every session.

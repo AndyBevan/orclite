@@ -53,7 +53,7 @@ copy_templates() {
 init_backlog() {
     local config="$target/backlog/config.yml" text
     if [ -e "$config" ]; then echo 'skip  backlog/config.yml (exists)'; return 0; fi
-    command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'
+    command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH. Install it with: npm i -g backlog.md, bun add -g backlog.md or brew install backlog-md (see https://github.com/MrLesk/Backlog.md)'
     [ -r "$templates/backlog-config.yml" ] || die "cannot read $templates/backlog-config.yml"
     (
         cd "$target" || exit 1
@@ -68,7 +68,7 @@ init_backlog() {
 }
 
 parse_args "$@"
-if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH'; fi
+if [ ! -e "$target/backlog/config.yml" ]; then command -v backlog >/dev/null 2>&1 || die 'backlog CLI not on PATH. Install it with: npm i -g backlog.md, bun add -g backlog.md or brew install backlog-md (see https://github.com/MrLesk/Backlog.md)'; fi
 copy_templates
 init_backlog
 echo "Done. Edit .orclite/config.json (conventionsFile, workflowMode) and .orclite/hooks/post-worktree-create.$flavor for this repo."
