@@ -6,6 +6,8 @@ name: Tests
 on:
   workflow_dispatch:
   workflow_call:
+  push:
+    branches: [simplify-release]   # TEMPORARY: remove before merging
 
 jobs:
   ps1:
