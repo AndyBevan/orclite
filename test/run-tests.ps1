@@ -24,14 +24,46 @@ param(
     [ValidateSet('ps1', 'sh', 'both')][string]$Flavor = $(if ($IsWindows) { 'ps1' } else { 'sh' }),
 
     # The WSL distro for the sh flavor on Windows. Default: the first one that is not docker-desktop.
-    [string]$Distro
+    [string]$Distro,
+
+    # How many test files run at once, each in its own pwsh process. 1 runs them all in one Pester run. Process starts and git calls
+    # are slow on Windows and the files do not depend on each other, so running them side by side is much quicker there.
+    [ValidateRange(1, 64)][int]$Parallel = [Math]::Min([Environment]::ProcessorCount, 8)
 )
 
 # No $ErrorActionPreference = 'Stop' here: Pester inherits it, and a test that tolerates a non-terminating error would fail.
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
-# Runs Pester here for one flavor. Returns how many tests, blocks and containers failed.
+# On Windows the git on PATH is a small launcher (cmd\git.exe) that starts the real git.exe, so every git call starts two
+# processes. The tests make hundreds of calls: putting the real one first on PATH (tests and the scripts they run inherit it)
+# makes each call about 15 ms quicker. Does nothing if the real git.exe is not where git's exec path says.
+if ($IsWindows) {
+    $realGit = Join-Path (git --exec-path) '../../bin/git.exe'
+    if (Test-Path $realGit) { $env:PATH = (Split-Path (Resolve-Path $realGit)) + ';' + $env:PATH }
+}
+
+# Runs each test file in its own pwsh process, $Parallel at a time, and prints each file's output as one block, in file order.
+# Returns how many files failed.
+function Invoke-LocalParallel([string]$Which, [string[]]$Files) {
+    $self = $PSCommandPath
+    $results = $Files | ForEach-Object -ThrottleLimit $Parallel -Parallel {
+        $text = & pwsh -NoProfile -File $using:self -Flavor $using:Which -Path $_ -Parallel 1 2>&1 | Out-String
+        [pscustomobject]@{ File = $_; Text = $text; Code = $LASTEXITCODE }
+    }
+    $bad = 0
+    foreach ($r in $results | Sort-Object File) {
+        Write-Host $r.Text.TrimEnd()
+        if ($r.Code -ne 0) { $bad++; Write-Host "FAILED: $(Split-Path $r.File -Leaf)" -ForegroundColor Red }
+    }
+    $bad
+}
+
+# Runs Pester here for one flavor. Returns how many tests, blocks and containers failed (how many files, when run in parallel).
 function Invoke-Local([string]$Which) {
+    if ($Parallel -gt 1 -and (Test-Path $Path -PathType Container)) {
+        $files = @(Get-ChildItem $Path -Filter '*.Tests.ps1' | Sort-Object Name | ForEach-Object FullName)
+        if ($files.Count -gt 1) { return (Invoke-LocalParallel $Which $files) }
+    }
     $before = $env:ORCLITE_FLAVOR
     $env:ORCLITE_FLAVOR = $Which
     try {

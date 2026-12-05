@@ -3,27 +3,27 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'orclite-test-helpers.ps1')
     New-OrcliteRepo
     $cleanRemote = "$WrangleScripts/wrangle-clean-remote.ps1"
+
+    # origin has main, a branch already merged into main ('old') and one that is not ('newwork'). Built once, then restored for each test.
+    Add-Origin
+    git branch old
+    git push -q origin old
+    git checkout -q -b newwork
+    git commit -q --allow-empty -m 'unmerged work'
+    git push -q origin newwork
+    git checkout -q main
+    Save-RepoSnapshot
 }
 
 AfterAll { Remove-ScratchRepo }
 
 Describe "wrangle-clean-remote [$env:ORCLITE_FLAVOR]" {
-    # origin has main, a branch already merged into main ('old') and one that is not ('newwork').
     BeforeEach {
         Set-Location $OrcliteTest.Repo
-        Add-Origin
-        git branch old
-        git push -q origin old
-        git checkout -q -b newwork
-        git commit -q --allow-empty -m 'unmerged work'
-        git push -q origin newwork
-        git checkout -q main
+        Restore-RepoSnapshot
     }
 
-    AfterEach {
-        Remove-Origin
-        Reset-Config
-    }
+    AfterEach { Reset-Config }
 
     Describe 'wrangle-clean-remote' {
         It 'the report lists the merged branch, not the unmerged one, and deletes nothing' {

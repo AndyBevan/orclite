@@ -75,6 +75,7 @@ function New-ScratchRepo {
     git config user.email 'test@example.com'
     git config user.name 'orclite test'
     git config commit.gpgsign false
+    git config core.autocrlf false
     git commit -q --allow-empty -m init
     $env:PATH = "$($OrcliteTest.FakeBin)$([IO.Path]::PathSeparator)$($OrcliteTest.OriginalPath)"
     $env:CODEX_THREAD_ID = 'test-thread'
@@ -209,6 +210,29 @@ function Add-Origin {
     git init -q --bare -b main $OrcliteTest.Bare
     git remote add origin $OrcliteTest.Bare
     git push -q origin main
+}
+
+# Saves the scratch repo's .git and its bare remote (if Add-Origin made one) as they are now. Restore-RepoSnapshot puts them back
+# with folder copies, which start no processes: a test's setup that takes a dozen git calls (and pushes) is built once per file
+# in BeforeAll, then restored for each test. Only git state is saved, not the working files (Reset-Config covers config.json).
+function Save-RepoSnapshot {
+    $snap = Join-Path $OrcliteTest.Root 'snapshot'
+    Remove-Item $snap -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $snap | Out-Null
+    Copy-Item (Join-Path $OrcliteTest.Repo '.git') (Join-Path $snap 'git') -Recurse
+    if ($OrcliteTest.Bare) { Copy-Item $OrcliteTest.Bare (Join-Path $snap 'remote') -Recurse }
+    $OrcliteTest.Snapshot = $snap
+}
+
+function Restore-RepoSnapshot {
+    $snap = $OrcliteTest.Snapshot
+    $dotGit = Join-Path $OrcliteTest.Repo '.git'
+    Remove-Item $dotGit -Recurse -Force
+    Copy-Item (Join-Path $snap 'git') $dotGit -Recurse
+    if ($OrcliteTest.Bare) {
+        Remove-Item $OrcliteTest.Bare -Recurse -Force -ErrorAction SilentlyContinue
+        Copy-Item (Join-Path $snap 'remote') $OrcliteTest.Bare -Recurse
+    }
 }
 
 function Remove-Origin {

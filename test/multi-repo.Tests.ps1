@@ -14,6 +14,7 @@ BeforeAll {
     git -C $product config user.email 'test@example.com'
     git -C $product config user.name 'orclite test'
     git -C $product config commit.gpgsign false
+    git -C $product config core.autocrlf false
     git -C $product commit -q --allow-empty -m init
     New-Item -ItemType Directory (Join-Path $product '.orclite/hooks') -Force | Out-Null
     Set-Content (Join-Path $product ".orclite/hooks/post-worktree-create.$OrcliteFlavor") ''

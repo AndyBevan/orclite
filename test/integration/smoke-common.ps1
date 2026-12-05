@@ -21,6 +21,7 @@ function New-SmokeGitRepo([string]$Path) {
     git -C $Path config user.name smoke
     git -C $Path config user.email smoke@example.invalid
     git -C $Path config commit.gpgsign false
+    git -C $Path config core.autocrlf false
     git -C $Path commit -q --allow-empty -m init
 }
 

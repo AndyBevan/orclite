@@ -19,6 +19,10 @@ jobs:
         run: |
           npm install -g backlog.md
           ./eng/dev-install.ps1
+      # Windows Git defaults to core.autocrlf=true, which warns about every LF file the tests commit.
+      - name: Stop Git's line-ending warnings
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - name: Run the ps1 tests
         shell: pwsh
         run: ./test/run-tests.ps1 -Flavor ps1
