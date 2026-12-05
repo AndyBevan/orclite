@@ -48,6 +48,13 @@ Describe 'bump.ps1' {
         $r.Text | Should -Not -Match 'Committed'
     }
 
+    It 'does nothing, successfully, when every skill is already at the version' {
+        $r = Invoke-Script $bump @('-Version', '1.0.0', '-Root', $repo)
+        $r.Code | Should -Be 0
+        $r.Text | Should -Match 'already at 1.0.0'
+        git -C $repo log -1 --format=%s | Should -Be 'start'
+    }
+
     It 'changes nothing with -DryRun' {
         $r = Invoke-Script $bump @('-Version', '1.1.0', '-Root', $repo, '-DryRun')
         $r.Code | Should -Be 0
@@ -122,17 +129,36 @@ Describe 'tag.ps1' {
         New-FakeRepo $repo
     }
 
-    It 'makes an annotated tag after a bump, with -NoPush' {
+    It 'tags main after a bump, with -NoPush' {
         (Invoke-Script $bump @('-Version', '1.1.0', '-Root', $repo)).Code | Should -Be 0
         $r = Invoke-Script $tag @('-Root', $repo, '-NoPush')
         $r.Code | Should -Be 0
         git -C $repo cat-file -t v1.1.0 | Should -Be 'tag'
     }
 
-    It 'refuses when HEAD is not the release commit' {
+    It 'tags any commit whose skills carry the version, whatever its message' {
+        $r = Invoke-Script $tag @('-Root', $repo, '-NoPush')
+        $r.Code | Should -Be 0
+        git -C $repo cat-file -t v1.0.0 | Should -Be 'tag'
+    }
+
+    It 'refuses a branch other than main' {
+        git -C $repo checkout -q -b feature
         $r = Invoke-Script $tag @('-Root', $repo, '-NoPush')
         $r.Code | Should -Not -Be 0
-        $r.Text | Should -Match "not 'Release v1.0.0'"
+        $r.Text | Should -Match "not 'main'"
+    }
+
+    It 'refuses a HEAD that is not pushed, and pushes the tag when it is' {
+        $remote = Join-Path $TestDrive ([guid]::NewGuid().ToString('N') + '.git')
+        git init -q --bare $remote
+        git -C $repo remote add origin $remote
+        $r = Invoke-Script $tag @('-Root', $repo)
+        $r.Code | Should -Not -Be 0
+        git -C $repo push -q origin main
+        $r = Invoke-Script $tag @('-Root', $repo)
+        $r.Code | Should -Be 0
+        git -C $remote tag --list v1.0.0 | Should -Be 'v1.0.0'
     }
 
     It 'refuses a tag that already exists' {

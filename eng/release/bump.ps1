@@ -3,7 +3,8 @@
     Set a new version in every skill, validate, and make the release commit. Run it only when you are releasing.
 .DESCRIPTION
     1. Refuses to run unless the working tree is clean.
-    2. Sets `metadata.version` in every skills/*/SKILL.md to -Version (the only place a version is kept).
+    2. Sets `metadata.version` in every skills/*/SKILL.md to -Version (the only place a version is kept). A skill already at
+       -Version is left alone; if every skill is, nothing is changed or committed.
     3. Runs validate-skills.ps1. If it fails, the changes are undone.
     4. Commits the SKILL.md files as "Release vX.Y.Z".
     It does not tag or push; tag.ps1 does that. With -DryRun it only shows each skill's version change.
@@ -38,8 +39,7 @@ function Get-SkillFiles {
 function Set-SkillVersion([string]$File, [string]$NewVersion) {
     $old = (Get-Frontmatter $File)['metadata.version']
     if (-not $old) { throw "$File has no metadata.version" }
-    if ($old -eq $NewVersion) { throw "$File is already at $NewVersion" }
-    if ($DryRun) { return $old }
+    if ($old -eq $NewVersion -or $DryRun) { return $old }
     $text = Get-Content $File -Raw
     $new = $VersionLine.Replace($text, { param($m) $m.Groups[1].Value + $m.Groups[2].Value + $NewVersion + $m.Groups[2].Value }, 1)
     if ($new -ceq $text) { throw "Could not find the version line to change in $File" }
@@ -70,6 +70,7 @@ catch {
     throw
 }
 
+if (-not (git -C $Root status --porcelain -- skills)) { Write-Host "Every skill is already at ${Version}: nothing to change or commit. Next: pwsh eng/release/tag.ps1"; return }
 git -C $Root add -- skills
 if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
 git -C $Root commit -q -m "Release v$Version"

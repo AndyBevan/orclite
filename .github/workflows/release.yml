@@ -1,6 +1,6 @@
 name: Release
 
-# Runs when a vX.Y.Z tag is pushed (eng/release/tag.ps1 does that).
+# Runs when a vX.Y.Z tag is pushed (eng/release/tag.ps1 does that). The release is made only if the tests pass.
 on:
   push:
     tags: ['v*']
@@ -9,8 +9,12 @@ permissions:
   contents: write
 
 jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
   release:
-    runs-on: windows-latest
+    needs: tests
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -18,17 +22,6 @@ jobs:
       - name: Validate skills against the tag
         shell: pwsh
         run: ./eng/release/validate-skills.ps1 -Tag '${{ github.ref_name }}'
-
-      # The tests need the backlog CLI and Pester 5.
-      - name: Install test tools
-        shell: pwsh
-        run: |
-          npm install -g backlog.md
-          ./eng/dev-install.ps1
-
-      - name: Run the tests
-        shell: pwsh
-        run: ./test/run-tests.ps1
 
       - name: Create the GitHub release
         shell: pwsh
