@@ -16,7 +16,7 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The tag must be v + the version in the skills, and the skills must be valid.
       - name: Validate skills against the tag
