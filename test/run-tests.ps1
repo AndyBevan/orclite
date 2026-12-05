@@ -42,18 +42,18 @@ if ($IsWindows) {
     if (Test-Path $realGit) { $env:PATH = (Split-Path (Resolve-Path $realGit)) + ';' + $env:PATH }
 }
 
-# Runs each test file in its own pwsh process, $Parallel at a time, and prints each file's output as one block, in file order.
-# Returns how many files failed.
+# Runs each test file in its own pwsh process, $Parallel at a time, and prints each file's output as one block as soon as that
+# file finishes (so the log shows progress), not in file order. Returns how many files failed.
 function Invoke-LocalParallel([string]$Which, [string[]]$Files) {
     $self = $PSCommandPath
-    $results = $Files | ForEach-Object -ThrottleLimit $Parallel -Parallel {
+    $bad = 0
+    $Files | ForEach-Object -ThrottleLimit $Parallel -Parallel {
         $text = & pwsh -NoProfile -File $using:self -Flavor $using:Which -Path $_ -Parallel 1 2>&1 | Out-String
         [pscustomobject]@{ File = $_; Text = $text; Code = $LASTEXITCODE }
-    }
-    $bad = 0
-    foreach ($r in $results | Sort-Object File) {
-        Write-Host $r.Text.TrimEnd()
-        if ($r.Code -ne 0) { $bad++; Write-Host "FAILED: $(Split-Path $r.File -Leaf)" -ForegroundColor Red }
+    } | ForEach-Object {
+        Write-Host $_.Text.TrimEnd()
+        Write-Host "--- finished $(Split-Path $_.File -Leaf) ($($_.Code -eq 0 ? 'passed' : 'FAILED'))" -ForegroundColor ($_.Code -eq 0 ? 'Green' : 'Red')
+        if ($_.Code -ne 0) { $bad++ }
     }
     $bad
 }
