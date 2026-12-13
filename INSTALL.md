@@ -6,7 +6,6 @@ Looking to just tell your agent to figure it out and get going? See the [Quick s
 - [Install in two steps](#install-in-two-steps)
 - [Install Options](#install-options)
   - [npx skills](#npx-skills)
-    - [Over SSH](#over-ssh-private-repo-or-no-https-login)
   - [Download or clone](#download-or-clone)
 - [After installing](#after-installing)
 
@@ -63,31 +62,6 @@ npx skills add AndyBevan/orclite -a codex --copy -y
 # Both
 npx skills add AndyBevan/orclite -a claude-code -a codex --copy -y
 ```
-
-### Over SSH (private repo, or no HTTPS login)
-
-`owner/repo` clones over HTTPS, which can pop up a Git Credential Manager login. Use the SSH URL instead:
-
-```
-npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
-```
-
-`npx skills` clones into a temp folder, so it does not see a per-folder SSH key set with `core.sshCommand` (for example through an `includeIf` in your `.gitconfig`). It fails with `Permission denied (publickey)`. Pass the key through for this one command by reading it from the repo you are in.
-
-PowerShell (the variable lasts only for this window):
-
-```
-$env:GIT_SSH_COMMAND = git config core.sshCommand
-npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
-```
-
-bash:
-
-```
-GIT_SSH_COMMAND="$(git config core.sshCommand)" npx skills add git@github.com:AndyBevan/orclite.git -a claude-code --copy -y
-```
-
-If you have no `core.sshCommand`, set `GIT_SSH_COMMAND` to `ssh -i <path-to-your-key>` instead.
 
 To see what is available first, add `--list` and leave off `-y`. To install only some of the skills, add `--skill <name>`.
 
