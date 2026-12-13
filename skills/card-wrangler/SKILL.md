@@ -2,7 +2,7 @@
 name: card-wrangler
 description: Orchestrator only. Start a background worker on a card, e.g. "start CARD-7", or check on, read the logs of, stop or clean up a card worker. Use when asked to start, kick off or run a card.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Start a card worker
