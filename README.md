@@ -6,27 +6,23 @@
 
 A very light-weight approach to managing agents from cards to increase your velocity. 
 
-**Looking to just tell your agent to figure it out and get going?**  See the [Quick start](#quick-start).
+**Looking to just tell your agent to figure it out and get going?**  See the [Quick Start](#quick-start).
 
 Sometimes you want an enterprise grade software factory, integrated with SaaS ticketing systems and cloud infrastructure. Other times you just want some simple light scripts that let you split up work and spin up agents really easily, quickly and cheaply. When you want the latter, you want orclite ("orc" is short for orchestrator). (If you want a bunch of musicians on a diet, you're in the wrong place.)
 
 Cards in, finished branches out: start a card and a background agent (Claude or Codex) builds it in its own git worktree and branch, while you carry on.
 
-## Key components
+<p align="center">
+  <img src="docs/images/orclite-demo.gif" alt="Terminal demo: create a card, start an agent on it, and the finished branch comes back" width="800">
+</p>
 
-Three skills do the work:
-
-1. **`card-new`**: write a card.
-2. **`backlog`**: keep cards in [Backlog.md](https://github.com/MrLesk/Backlog.md) and manage them.
-3. **`card-wrangler`**: start an agent on a card in an isolated git worktree, running your repo's own setup script first.
-
-## How it works
+## How It Works
 
 You describe a piece of work to give an agent as a card. `card-wrangler` runs the card as a background worker in its own git worktree and branch.
 
 Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs your setup script, and launches an agent with the card and a standard prompt. You can `attach`, read the `logs`, `stop` or `resume` it. When it is merged, `done` removes the worktree, branch and session.
 
-## What it looks like
+## What It Looks Like
 
 1. You ask your agent for a card:
 
@@ -56,11 +52,19 @@ Cards are Backlog.md tasks. "start CARD-7" makes a worktree and branch, runs you
    wrangle.ps1 done CARD-001
    ```
 
+## Key Components
+
+Three skills do the work:
+
+1. **`card-new`**: write a card.
+2. **`backlog`**: keep cards in [Backlog.md](https://github.com/MrLesk/Backlog.md) and manage them.
+3. **`card-wrangler`**: start an agent on a card in an isolated git worktree, running your repo's own setup script first.
+
 ## Why orclite
 
 orclite gives you the useful parts of running agents on cards (worktrees, setup, prompts, reports, cleanup) without making you hand-build them or adopt a heavy platform.
 
-## Quick start
+## Quick Start
 
 Paste one of these into a new agent session in your repo. For the install options in full, and what you need first, see [INSTALL.md](INSTALL.md).
 

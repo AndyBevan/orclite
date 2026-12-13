@@ -22,7 +22,7 @@ Your repo's settings live in `.orclite/config.json`:
 | `repos.root` | With `enableMultiRepo`: the folder holding `repos/` (the clones) and `workspaces/` (the worktrees), e.g. `~/orclite`. |
 | `repos.catalog` | Optional. The catalog file in `.orclite/`, default `repos.json`. |
 
-## The worker's prompt
+## The Worker's Prompt
 
 The prompt a worker is given is put together from files in the skill's `kickoff/` folder, one per choice:
 
@@ -33,7 +33,7 @@ The prompt a worker is given is put together from files in the skill's `kickoff/
 
 So `enableMultiRepo` and `workflowMode` can be set independently.
 
-## Multiple repos
+## Multiple Repos
 
 By default a card and the code it changes are in the same repo. With multiple repos, your cards live in one repo (the orchestrator repo, where orclite is installed) and each card says which other repo its worker should build in, so one backlog can drive work across many repos.
 
@@ -44,7 +44,7 @@ By default a card and the code it changes are in the same repo. With multiple re
 - `wrangle-clean-remote` only works on the orchestrator repo.
 - If `enableMultiRepo` is `false`, a `repo:` label is ignored.
 
-### Setting it up
+### Setting It Up
 
 1. In `.orclite/config.json` set `"enableMultiRepo": true` and `"repos": { "root": "~/orclite" }`.
 2. Run `setup-repo` once in each repo the cards will build in (`-Target <repo>`), and commit what it creates there. A worker will not start in a repo that has not had it.

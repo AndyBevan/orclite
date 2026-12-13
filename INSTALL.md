@@ -1,17 +1,17 @@
-Looking to just tell your agent to figure it out and get going? See the [Quick start](README.md#quick-start).
+Looking to just tell your agent to figure it out and get going? See the [Quick Start](README.md#quick-start).
 
 # Contents
 
 - [Requirements](#requirements)
-- [Install in two steps](#install-in-two-steps)
+- [Install in Two Steps](#install-in-two-steps)
 - [Install Options](#install-options)
   - [npx skills](#npx-skills)
-  - [Download or clone](#download-or-clone)
-- [After installing](#after-installing)
+  - [Download or Clone](#download-or-clone)
+- [After Installing](#after-installing)
 
 # Requirements
 
-The [Quick start](README.md#quick-start) prompts check all of this for you. You need `git`, the `claude` or `codex` CLI, and the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, plus one of:
+The [Quick Start](README.md#quick-start) prompts check all of this for you. You need `git`, the `claude` or `codex` CLI, and the [`backlog`](https://github.com/MrLesk/Backlog.md) CLI, plus one of:
 
 - **PowerShell:** `pwsh` 7.3 or later (Windows, Linux, macOS).
 - **bash:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
@@ -20,15 +20,15 @@ orclite does not install `backlog` for you. Install it with `npm i -g backlog.md
 
 The skills carry both a PowerShell and a bash version of every script, and they behave the same.
 
-# Install in two steps
+# Install in Two Steps
 
-1. In your git repo, install the skills (below, or [Download or clone](#download-or-clone) for no Node):
+1. In your git repo, install the skills (below, or [Download or Clone](#download-or-clone) for no Node):
 
    ```
    npx skills add AndyBevan/orclite -a claude-code --copy -y
    ```
 
-2. Then set the repo up, once ([After installing](#after-installing)). Use `.agents/skills/` instead of `.claude/skills/` if you only use Codex:
+2. Then set the repo up, once ([After Installing](#after-installing)). Use `.agents/skills/` instead of `.claude/skills/` if you only use Codex:
 
    ```
    pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1
@@ -65,7 +65,7 @@ npx skills add AndyBevan/orclite -a claude-code -a codex --copy -y
 
 To see what is available first, add `--list` and leave off `-y`. To install only some of the skills, add `--skill <name>`.
 
-### Pin a version
+### Pin a Version
 
 Install from a release tag:
 
@@ -87,7 +87,7 @@ To stay on a pinned version, run the pinned `add` again with the new tag.
 npx skills remove backlog card-new card-wrangler
 ```
 
-## Download or clone
+## Download or Clone
 
 For no Node: download a release (or clone the repo), then copy its `skills/` folders into your repo's `.claude/skills/` and/or `.agents/skills/`.
 
@@ -106,7 +106,7 @@ mkdir -p .claude/skills && cp -R <path-to-download>/skills/* .claude/skills/
 
 To update, copy the new release over the old folders.
 
-# After installing
+# After Installing
 
 Run this in your repo (use `.agents/skills/` if you only use Codex):
 
