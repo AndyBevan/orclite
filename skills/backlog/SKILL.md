@@ -2,7 +2,7 @@
 name: backlog
 description: Find, read, update or finish a Backlog.md task in this repo, e.g. "what's next", "show the drafts", "what depends on TASK-40", "work on TASK-40", "mark it done". Not needed for questions or research that do not touch tasks.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Working with tasks

@@ -1,0 +1,10 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local agent settings and test output
+.claude/settings.local.json
+testResults.xml
+*.log

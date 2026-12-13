@@ -112,6 +112,7 @@ external_repo() { [ "${TARGET_EXTERNAL:-0}" = 1 ]; }
 
 expand_home() {
     local p=$1
+    # shellcheck disable=SC2088 # the case matches a literal ~/ prefix and expands it by hand
     case $p in
         '~') p=$HOME ;;
         '~/'*) p=$HOME/${p#'~/'} ;;
@@ -449,6 +450,7 @@ parse_args() {
         case $1 in
             --message | --orchestrator)
                 [ $# -ge 2 ] || fail "$1 needs a value"
+                # shellcheck disable=SC2034 # read by the launcher that sources this file
                 if [ "$1" = --message ]; then MESSAGE=$2; else ORCHESTRATOR=$2; fi
                 shift
                 ;;

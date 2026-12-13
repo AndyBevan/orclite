@@ -40,7 +40,7 @@ main_tip=$(git -C "$REPO" rev-parse --verify -q "refs/remotes/$remote/$main")
 # Never deleted: main, the remote's default branch, and any branch matching 'protectedBranches' in the config.
 protected=$'\n'"$main"$'\n'HEAD$'\n'
 default_ref=$(git -C "$REPO" symbolic-ref -q "refs/remotes/$remote/HEAD")
-if [ -n "$default_ref" ]; then protected+=${default_ref#refs/remotes/$remote/}$'\n'; fi
+if [ -n "$default_ref" ]; then protected+=${default_ref#refs/remotes/"$remote"/}$'\n'; fi
 # refs/remotes/<remote>/HEAD only exists after a clone, so also ask the remote itself.
 while IFS= read -r line; do
     if [[ $line =~ ^ref:\ refs/heads/([^[:space:]]+)[[:space:]]+HEAD$ ]]; then protected+=${BASH_REMATCH[1]}$'\n'; fi

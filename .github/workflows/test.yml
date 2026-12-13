@@ -1,9 +1,10 @@
 name: Tests
 
-# Run by hand (Actions > Tests > Run workflow), and by the release workflow. Not on pushes or pull requests.
+# Runs on pull requests, by hand (Actions > Tests > Run workflow), and by the release workflow. Not on pushes.
 # Each job runs what run-tests.ps1 -Flavor both runs on a Windows machine: the ps1 scripts on Windows, and the sh scripts
 # on Linux (where run-tests.ps1 runs them directly, as it does inside WSL).
 on:
+  pull_request:
   workflow_dispatch:
   workflow_call:
 
