@@ -143,7 +143,7 @@ pwsh .claude/skills/card-wrangler/scripts/setup-repo.ps1
 With bash instead of PowerShell (and `jq`), run `bash .claude/skills/card-wrangler/scripts/setup-repo.sh`. Add `-Flavor sh` (or `--flavor ps1`
 for the sh script) to choose which flavor of the repo's own hook scripts in `.orclite/hooks/` is created.
 
-Then edit `.orclite/config.json` and `.orclite/hooks/post-worktree-create.ps1` for your repo (see Configuration in the [README](README.md)), and commit.
+Then edit `.orclite/config.json` and `.orclite/hooks/post-worktree-create.ps1` for your repo (see [Configuration](docs/configuration.md)), and commit.
 
-To build cards in other repos from this one, see Multiple repos in the [README](README.md). Each repo the cards build in needs the same
+To build cards in other repos from this one, see Multiple repos in [Configuration](docs/configuration.md#multiple-repos). Each repo the cards build in needs the same
 `setup-repo` run, with `-Target <that repo>` (`--target` for the sh script), before a worker will start in it.

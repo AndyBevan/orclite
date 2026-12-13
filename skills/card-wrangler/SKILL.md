@@ -62,7 +62,7 @@ repo instead of this one: `repo:<name>` is looked up in `.orclite/repos.json`, a
 at `<repos.root>/repos/<name>`. The worker works in `<repos.root>/workspaces/<repo>/<card>` and updates its card here, in this
 checkout (it commits there and never pushes). Nothing changes in how you start a card: run `wrangle start CARD-<N>`. If it
 fails because the repo is not in `repos.json`, is not cloned, or has not had `setup-repo` run, tell the user what it
-says; don't clone or set it up yourself. See the Multiple repos section of the README.
+says; don't clone or set it up yourself. See the Multiple repos section of docs/configuration.md.
 
 ## Commands
 
