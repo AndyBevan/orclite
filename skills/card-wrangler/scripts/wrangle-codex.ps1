@@ -65,8 +65,8 @@ function Get-WorkerState($Card) {
 function Get-ThreadId([string]$Events) {
     if (-not (Test-Path $Events)) { return }
     foreach ($line in (Get-Content $Events)) {
-        try { $event = $line | ConvertFrom-Json } catch { continue }
-        if ($event -is [pscustomobject] -and $event.PSObject.Properties['type'] -and $event.type -eq 'thread.started') { return $event.thread_id }
+        try { $record = $line | ConvertFrom-Json } catch { continue }
+        if ($record -is [pscustomobject] -and $record.PSObject.Properties['type'] -and $record.type -eq 'thread.started') { return $record.thread_id }
     }
 }
 

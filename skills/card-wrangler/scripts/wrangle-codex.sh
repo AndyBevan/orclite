@@ -85,9 +85,11 @@ launch_codex() {
 
 # Fills <code-review> in KICKOFF.md. A shell command, so the review runs as its own Codex process rather than inside the
 # worker's session.
+# shellcheck disable=SC2016 # the backticks are literal text for the worker
 code_review_instruction() { printf '`codex review --base %s`' "$(main_branch)"; }
 
 # Fills <report-to> in KICKOFF.md.
+# shellcheck disable=SC2016 # the backticks are literal text for the worker
 report_instruction() { printf 'run `codex queue --thread %s --message <text>` to send a message' "$1"; }
 
 # --- hooks: what wrangle-common calls; each agent script supplies its own -------------------
@@ -154,8 +156,10 @@ show_agent_logs() {
     local dir latest
     dir=$(state_dir "$1")
     [ -e "$dir" ] || fail "no worker named '$1'"
+    # shellcheck disable=SC2012 # file names here are ours (events-<time>.jsonl); find -printf is not portable to bash 3.2 / macOS
     latest=$(ls -t "$dir"/events*.jsonl 2>/dev/null | head -n 1)
     if [ -n "$latest" ]; then tail -n 40 "$latest"; fi
+    # shellcheck disable=SC2012 # same as above
     latest=$(ls -t "$dir"/errors*.log 2>/dev/null | head -n 1)
     if [ -n "$latest" ]; then tail -n 20 "$latest"; fi
     return 0

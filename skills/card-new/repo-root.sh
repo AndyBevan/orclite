@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Source it, do not run it. The one place that finds the repo root. The skills are installed inside the repo
 # (npx skills add --copy), so the repo is the git top-level of this file's folder.
 get_repo_root() {

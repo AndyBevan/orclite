@@ -391,7 +391,7 @@ function Get-KickoffTemplate {
 # is present but has no value fails, so a renamed placeholder can't silently produce a prompt with raw text in it.
 function Get-Prompt([string]$Title, [string]$Id, [string]$TaskPath, [string]$Name, [string]$CodeReview, [string]$ReportTo) {
     $prompt = Get-KickoffTemplate
-    $config = Get-Config
+    $null = Get-Config   # fails early if config.json is missing or has no tasksDir
 
     $values = [ordered]@{
         '<task-id: title>'   = $Title

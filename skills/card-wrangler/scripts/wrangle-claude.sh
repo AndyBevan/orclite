@@ -114,6 +114,7 @@ worker_model() {
 # --- what the worker is told (the two parts of KICKOFF.md that differ from Codex) ------------------------
 
 # Fills <code-review> in KICKOFF.md.
+# shellcheck disable=SC2016 # the backticks are literal text for the worker
 code_review_instruction() { printf '%s' '`/code-review medium`.'; }
 
 # Fills <report-to> in KICKOFF.md.
@@ -155,6 +156,7 @@ orchestrator_name() {
 # no session started.
 start_agent() {
     local model out started
+    # shellcheck disable=SC2153 # NAME is set by init_task in wrangle-common.sh
     local claude_args=(--bg --name "$NAME" --dangerously-skip-permissions)
     model=$(worker_model) || { printf '%s\n' "$model"; return 1; }
     if [ -n "$model" ]; then claude_args+=(--model "$model"); fi
