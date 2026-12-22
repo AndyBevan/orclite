@@ -21,8 +21,8 @@ calls `backlog task create`, which does the numbering (`CARD-NNN`), and the file
    - **Ac**: one acceptance criterion per entry. Add `The repo checks pass`
      on cards that change code.
 
-   Before running, re-read the draft against the Intent. Cut anything the user did not ask for (a safety check, a
-   warning for a rare case) and anything that is how rather than what, or ask the user.
+   Before running, re-read the draft against the Intent. The card contains only what the user asked for, and says what is
+   wanted, not how to build it. Rewrite any part that goes beyond that.
 2. Run `card-new` at the repo root (see Scripts below for the options, and for how to pass
    the description text as `$d`).
 3. **A card that is recorded but not ready to start is a draft.** If the user wants it written down but not started yet,
