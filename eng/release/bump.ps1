@@ -4,10 +4,11 @@
 .DESCRIPTION
     1. Refuses to run unless the working tree is clean.
     2. Sets `metadata.version` in every skills/*/SKILL.md to -Version (the only place a version is kept). A skill already at
-       -Version is left alone; if every skill is, nothing is changed or committed.
-    3. Runs validate-skills.ps1. If it fails, the changes are undone.
-    4. Commits the SKILL.md files as "Release vX.Y.Z".
-    It does not tag or push; tag.ps1 does that. With -DryRun it only shows each skill's version change.
+       -Version is left alone.
+    3. Runs validate-skills.ps1, then notes-collect.ps1 (moves .changes/unreleased/ to .changes/vX.Y.Z/). If either
+       fails, the version change is undone.
+    4. Commits the SKILL.md files and the moved notes as "Release vX.Y.Z"; if neither changed, commits nothing.
+    It does not tag or push; tag.ps1 does that. With -DryRun it only shows each skill's version change, not the notes.
 .EXAMPLE
     pwsh eng/release/bump.ps1 -Version 0.2.0
 #>
@@ -64,13 +65,14 @@ try {
     }
     if ($DryRun) { Write-Host 'Dry run: nothing written or committed.'; return }
     Assert-ValidSkills
+    & (Join-Path $PSScriptRoot 'notes-collect.ps1') -Version $Version -Root $Root
 }
 catch {
     if (-not $DryRun) { Undo-SkillChanges; Write-Host 'SKILL.md changes undone.' }
     throw
 }
 
-if (-not (git -C $Root status --porcelain -- skills)) { Write-Host "Every skill is already at ${Version}: nothing to change or commit. Next: pwsh eng/release/tag.ps1"; return }
+if (-not (git -C $Root status --porcelain -- skills .changes)) { Write-Host "Every skill is already at ${Version}: nothing to change or commit. Next: pwsh eng/release/tag.ps1"; return }
 git -C $Root add -- skills
 if ($LASTEXITCODE -ne 0) { throw 'git add failed' }
 git -C $Root commit -q -m "Release v$Version"

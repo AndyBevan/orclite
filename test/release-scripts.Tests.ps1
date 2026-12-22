@@ -142,6 +142,16 @@ Describe 'tag.ps1' {
         git -C $repo cat-file -t v1.0.0 | Should -Be 'tag'
     }
 
+    It 'refuses to tag while there are unreleased notes' {
+        New-Item -ItemType Directory (Join-Path $repo '.changes/unreleased') -Force | Out-Null
+        Set-Content (Join-Path $repo '.changes/unreleased/card-1.md') 'note'
+        git -C $repo add -A
+        git -C $repo commit -q -m 'note'
+        $r = Invoke-Script $tag @('-Root', $repo, '-NoPush')
+        $r.Code | Should -Not -Be 0
+        $r.Text | Should -Match 'unreleased notes'
+    }
+
     It 'refuses a branch other than main' {
         git -C $repo checkout -q -b feature
         $r = Invoke-Script $tag @('-Root', $repo, '-NoPush')

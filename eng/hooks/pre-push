@@ -1,0 +1,3 @@
+#!/bin/sh
+# git runs this before a push and gives the refs on stdin. The check is in notes-check.ps1.
+exec pwsh -NoProfile -File "$(dirname "$0")/notes-check.ps1"
