@@ -1,0 +1,1 @@
+Asking to start a card (for example "start 121") should now be picked up by the `card-wrangler` skill, rather than the agent building it itself or spawning an agent: its description has been rewritten.
