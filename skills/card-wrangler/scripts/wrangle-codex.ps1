@@ -123,8 +123,8 @@ function Start-Agent([string]$Worktree, [string]$Prompt) {
     $state = Get-WorkerState (Get-CurrentCard)
     New-Item -ItemType Directory -Path $state.Dir -Force | Out-Null
     Set-Content $state.Prompt $Prompt
-    $quoted = "'$($Worktree.Replace("'", "''"))'"
-    $process = Start-Codex "exec --json --dangerously-bypass-approvals-and-sandbox -C $quoted -" $Worktree $state.Prompt $state.Events $state.Errors
+    # No -C: Codex starts in the worktree, and a path in the command line would have to survive PowerShell and cmd quoting.
+    $process = Start-Codex "exec --json --dangerously-bypass-approvals-and-sandbox -" $Worktree $state.Prompt $state.Events $state.Errors
     Set-Content $state.Pid @($process.Id, $process.StartTime.ToFileTimeUtc())
     "worker PID $($process.Id); logs: $($state.Events)"
 }

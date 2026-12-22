@@ -1,6 +1,6 @@
 # Which Codex CLI wrangle-codex.ps1 runs on Windows: whatever typing `codex` would, be it a standalone codex.exe,
 # npm's shims, a lone .cmd or .ps1, or the first of several on PATH. Run through run-tests.ps1. Windows ps1 only: the sh script takes whatever `command -v codex` finds.
-# Each fake records which one ran in calls.log and what it was sent in stdin.log. Real Codex folders are taken off PATH, so no real agent can start.
+# Each fake records which one ran in calls.log where in cwd.log and what it was sent in stdin.log. Real Codex folders are taken off PATH, so no real agent can start.
 BeforeDiscovery {
     $skip = -not $IsWindows -or $env:ORCLITE_FLAVOR -eq 'sh'
 }
@@ -18,6 +18,7 @@ Describe 'Codex CLI discovery' -Skip:$skip {
         $ps1Only = Join-Path $clis 'ps1-only'
         $log = Join-Path $clis 'calls.log'
         $stdin = Join-Path $clis 'stdin.log'
+        $cwd = Join-Path $clis 'cwd.log'
         New-Item -ItemType Directory $standalone, $npm, $cmdOnly, $ps1Only, $tools | Out-Null
 
         # codex.exe has to be a real executable: compile one with the C# compiler that comes with Windows.
@@ -29,6 +30,7 @@ class Codex {
     static void Main(string[] args) {
         File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\calls.log"), "exe " + string.Join(" ", args) + "\r\n");
         File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\stdin.log"), Console.In.ReadToEnd());
+        File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\cwd.log"), Environment.CurrentDirectory);
         Console.WriteLine("{\"type\":\"thread.started\",\"thread_id\":\"thread-1\"}");
     }
 }
@@ -41,12 +43,14 @@ class Codex {
         $ps1Fake = @'
 Add-Content "$PSScriptRoot/../calls.log" "ps1 $args"
 [Console]::In.ReadToEnd() | Set-Content "$PSScriptRoot/../stdin.log"
+(Get-Location).Path | Set-Content "$PSScriptRoot/../cwd.log"
 '{"type":"thread.started","thread_id":"thread-1"}'
 '@
         $cmdFake = @'
 @echo off
 echo cmd %*>>"%~dp0..\calls.log"
 findstr "^" >"%~dp0..\stdin.log"
+cd >"%~dp0..\cwd.log"
 echo {"type":"thread.started","thread_id":"thread-1"}
 '@
         Set-Content (Join-Path $npm 'codex') '#!/bin/sh'
@@ -98,6 +102,7 @@ echo {"type":"thread.started","thread_id":"thread-1"}
         @(Get-Calls) | Should -HaveCount 1
         @(Get-Calls)[0] | Should -Match "^$expected exec --json "
         Get-Content $stdin -Raw | Should -Match 'CARD-001'
+        Test-SamePath (Get-Content $cwd) (Get-CodexWorktree) | Should -BeTrue
 
         Remove-Item $log
         $r = Invoke-Wrangle 'resume', 'CARD-001'
@@ -105,6 +110,7 @@ echo {"type":"thread.started","thread_id":"thread-1"}
         @(Get-Calls) | Should -HaveCount 1
         @(Get-Calls)[0] | Should -Match "^$expected exec resume .* thread-1 -"
         Get-Content $stdin -Raw | Should -Match '^continue'
+        Test-SamePath (Get-Content $cwd) (Get-CodexWorktree) | Should -BeTrue
     }
 
     It 'names the Codex CLI, not an extension, when there is none' {
