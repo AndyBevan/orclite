@@ -2,7 +2,7 @@
 name: card-wrangler
 description: Start work on a card by running it as a background agent in its own git worktree and branch. Always use this when asked to start a card, e.g. "start 121", "start card 121" or "start CARD-121", instead of building it yourself or spawning an agent directly. Also checks, resumes, stops and cleans up those agents.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Start a card worker
