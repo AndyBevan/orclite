@@ -183,14 +183,6 @@ set_card_repo() {
     REPO=$top TARGET_EXTERNAL=1 TARGET_NAME=$name TARGET_MAIN=$main TARGET_CONVENTIONS=$conventions
 }
 
-# A worker needs the repo's own hooks (.orclite/hooks, made by setup-repo): without them it would build in an unprepared
-# worktree. Only a repo other than the orchestrator can be missing them here.
-assert_repo_set_up() {
-    external_repo || return 0
-    compgen -G "$REPO/.orclite/hooks/post-worktree-create.*" >/dev/null ||
-        fail "repo '$TARGET_NAME' is not set up for orclite (no .orclite/hooks). Run once: $WRANGLE_SCRIPTS_DIR/setup-repo.sh --target $REPO"
-}
-
 # Find the task file for CARD-40 / card-040 / 40 in the configured task folder. Exactly one must match, so a typo
 # fails here rather than launching a worker on the wrong task.
 resolve_task_file() {
@@ -345,7 +337,6 @@ remove_worktree_and_branch() {
 # defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets VERB, TASK, MESSAGE and DRYRUN; invoke_verb runs it.
 
 start_worker() {
-    assert_repo_set_up
     assert_task_committed
     local orchestrator branch worktree prompt out
     orchestrator=$(orchestrator_name)

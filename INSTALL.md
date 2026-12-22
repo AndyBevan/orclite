@@ -119,5 +119,5 @@ for the sh script) to choose which flavor of the repo's own hook scripts in `.or
 
 Then edit `.orclite/config.json` and `.orclite/hooks/post-worktree-create.ps1` for your repo (see [Configuration](docs/configuration.md)), and commit.
 
-To build cards in other repos from this one, see Multiple repos in [Configuration](docs/configuration.md#multiple-repos). Each repo the cards build in needs the same
-`setup-repo` run, with `-Target <that repo>` (`--target` for the sh script), before a worker will start in it.
+To build cards in other repos from this one, see Multiple repos in [Configuration](docs/configuration.md#multiple-repos). Optional - (if you want the orclite workspace create / pre-push-check hooks): run
+`setup-repo` in each repo the cards build in, with `-Target <that repo>` (`--target` for the sh script).

@@ -140,15 +140,6 @@ function Set-CardRepo([string]$TaskFile) {
     $script:repo = $script:target.Path
 }
 
-# A worker needs the repo's own hooks (.orclite/hooks, made by setup-repo): without them it would build in an
-# unprepared worktree. Only a repo other than the orchestrator can be missing them here.
-function Assert-RepoSetUp {
-    if (-not (Test-ExternalRepo)) { return }
-    if (-not (Get-ChildItem (Join-Path $repo '.orclite/hooks') -Filter 'post-worktree-create.*' -ErrorAction SilentlyContinue)) {
-        Fail "repo '$($script:target.Name)' is not set up for orclite (no .orclite/hooks). Run once: pwsh $(Join-Path $PSScriptRoot 'setup-repo.ps1') -Target $repo"
-    }
-}
-
 # Find the task file for CARD-40 / card-040 / 40 in the configured task folder. Exactly one must match, so a typo
 # fails here rather than launching a worker on the wrong task.
 function Resolve-TaskFile([string]$Id, $Config) {
@@ -275,7 +266,6 @@ function Remove-WorktreeAndBranch([string]$Worktree, [string]$Branch) {
 # defines (see the hooks section of wrangle-claude and wrangle-codex). The agent script sets $Verb, $Task, $Message and $DryRun; Invoke-Verb runs it.
 
 function Start-Worker {
-    Assert-RepoSetUp
     Assert-TaskCommitted
     $card = Get-CurrentCard
     $orchestrator = Get-OrchestratorName
