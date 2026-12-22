@@ -47,7 +47,7 @@ By default a card and the code it changes are in the same repo. With multiple re
 ### Setting It Up
 
 1. In `.orclite/config.json` set `"enableMultiRepo": true` and `"repos": { "root": "~/orclite" }`.
-2. Run `setup-repo` once in each repo the cards will build in (`-Target <repo>`), and commit what it creates there. A worker will not start in a repo that has not had it.
+2. Optional - (if you want the orclite workspace create / pre-push-check hooks): run `setup-repo` once in each repo the cards will build in (`-Target <repo>`), and commit what it creates there.
 3. Give each card that builds elsewhere a `repo:` label (`card-new --repo web-app-2`, or `backlog task edit CARD-<N> -l repo:web-app-2`):
    - `repo:web-app-2` is looked up in `.orclite/repos.json`, and the card fails to start if it is not there.
    - `repo:AndyBevan/web-app` uses the existing clone at `<root>/repos/web-app` (clone it there yourself first; orclite does not clone).

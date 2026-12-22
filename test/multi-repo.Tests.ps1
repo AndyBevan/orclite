@@ -8,7 +8,7 @@ BeforeAll {
     $script:product = Join-Path $orcHome 'repos/product-a'
     $script:cardFile = (Get-ChildItem backlog/tasks -Filter 'card-001*' | Select-Object -First 1).FullName
 
-    # A product repo with the hooks setup-repo would have made (an empty post-worktree-create hook is enough here).
+    # A product repo with nothing of orclite's in it.
     New-Item -ItemType Directory $product -Force | Out-Null
     git -C $product init -q -b main
     git -C $product config user.email 'test@example.com'
@@ -16,8 +16,6 @@ BeforeAll {
     git -C $product config commit.gpgsign false
     git -C $product config core.autocrlf false
     git -C $product commit -q --allow-empty -m init
-    New-Item -ItemType Directory (Join-Path $product '.orclite/hooks') -Force | Out-Null
-    Set-Content (Join-Path $product ".orclite/hooks/post-worktree-create.$OrcliteFlavor") ''
 
     Set-ConfigValue 'enableMultiRepo' $true
     Set-ConfigValue 'repos' ([pscustomobject]@{ root = $orcHome })
@@ -142,14 +140,21 @@ Describe "multi-repo [$env:ORCLITE_FLAVOR]" {
         $r.Text | Should -Match 'is not cloned at'
     }
 
-    It 'fails when the repo has no orclite hooks, and says to run setup-repo' {
-        Rename-Item (Join-Path $product '.orclite') (Join-Path $product 'hidden')
+    It 'builds in a repo that has no .orclite folder' {
+        Test-Path (Join-Path $product '.orclite') | Should -BeFalse
+        (Start-CodexWorker).Code | Should -Be 0
+        Test-Path (Get-ProductWorktree) | Should -BeTrue
+    }
+
+    It "runs the repo's own post-worktree-create hook in the new worktree" {
+        New-Item -ItemType Directory (Join-Path $product '.orclite/hooks') -Force | Out-Null
+        # The same line writes the file in pwsh and in bash.
+        Set-Content (Join-Path $product ".orclite/hooks/post-worktree-create.$OrcliteFlavor") "echo ran > hook-ran.txt`n" -NoNewline
         try {
-            $r = Start-CodexWorker
-            $r.Code | Should -Not -Be 0
-            $r.Text | Should -Match 'setup-repo'
+            (Start-CodexWorker).Code | Should -Be 0
+            Test-Path (Join-Path (Get-ProductWorktree) 'hook-ran.txt') | Should -BeTrue
         }
-        finally { Rename-Item (Join-Path $product 'hidden') (Join-Path $product '.orclite') }
+        finally { Remove-Item (Join-Path $product '.orclite') -Recurse -Force }
     }
 
     It 'a card with no repo line builds in the orchestrator, as before' {
