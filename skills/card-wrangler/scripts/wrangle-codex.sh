@@ -192,5 +192,5 @@ remove_agent_session() {
 
 # --- main ------------------------------------------------------------------
 
-command -v codex >/dev/null 2>&1 || fail 'codex not on PATH'
+command -v codex >/dev/null 2>&1 || fail 'Codex CLI (codex) not on PATH'
 invoke_verb
