@@ -1,6 +1,6 @@
-# How wrangle-codex.ps1 finds the Codex CLI on Windows: a standalone codex.exe, npm's shims, both in either PATH order,
-# or neither. Run through run-tests.ps1. Windows ps1 only: the sh script takes whatever `command -v codex` finds.
-# Each fake records which one ran in calls.log. Real Codex folders are taken off PATH, so no real agent can start.
+# Which Codex CLI wrangle-codex.ps1 runs on Windows: whatever typing `codex` would, be it a standalone codex.exe,
+# npm's shims, a lone .cmd or .ps1, or the first of several on PATH. Run through run-tests.ps1. Windows ps1 only: the sh script takes whatever `command -v codex` finds.
+# Each fake records which one ran in calls.log and what it was sent in stdin.log. Real Codex folders are taken off PATH, so no real agent can start.
 BeforeDiscovery {
     $skip = -not $IsWindows -or $env:ORCLITE_FLAVOR -eq 'sh'
 }
@@ -14,8 +14,11 @@ Describe 'Codex CLI discovery' -Skip:$skip {
         $standalone = Join-Path $clis 'standalone'
         $npm = Join-Path $clis 'npm'
         $tools = Join-Path $clis 'tools'
+        $cmdOnly = Join-Path $clis 'cmd-only'
+        $ps1Only = Join-Path $clis 'ps1-only'
         $log = Join-Path $clis 'calls.log'
-        New-Item -ItemType Directory $standalone, $npm, $tools | Out-Null
+        $stdin = Join-Path $clis 'stdin.log'
+        New-Item -ItemType Directory $standalone, $npm, $cmdOnly, $ps1Only, $tools | Out-Null
 
         # codex.exe has to be a real executable: compile one with the C# compiler that comes with Windows.
         $source = Join-Path $clis 'codex.cs'
@@ -25,6 +28,7 @@ using System.IO;
 class Codex {
     static void Main(string[] args) {
         File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\calls.log"), "exe " + string.Join(" ", args) + "\r\n");
+        File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\stdin.log"), Console.In.ReadToEnd());
         Console.WriteLine("{\"type\":\"thread.started\",\"thread_id\":\"thread-1\"}");
     }
 }
@@ -33,14 +37,21 @@ class Codex {
         & $csc -nologo "-out:$(Join-Path $standalone 'codex.exe')" $source | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'could not compile the fake codex.exe' }
 
-        # What `npm i -g` leaves: a shell script with no extension, codex.cmd and codex.ps1. Only the .cmd should run.
-        Set-Content (Join-Path $npm 'codex') '#!/bin/sh'
-        Set-Content (Join-Path $npm 'codex.ps1') "Add-Content `"`$PSScriptRoot/../calls.log`" 'ps1'"
-        Set-Content (Join-Path $npm 'codex.cmd') @'
+        # What `npm i -g` leaves: a shell script with no extension, codex.cmd and codex.ps1. PowerShell runs the .ps1.
+        $ps1Fake = @'
+Add-Content "$PSScriptRoot/../calls.log" "ps1 $args"
+[Console]::In.ReadToEnd() | Set-Content "$PSScriptRoot/../stdin.log"
+'{"type":"thread.started","thread_id":"thread-1"}'
+'@
+        $cmdFake = @'
 @echo off
 echo cmd %*>>"%~dp0..\calls.log"
+findstr "^" >"%~dp0..\stdin.log"
 echo {"type":"thread.started","thread_id":"thread-1"}
 '@
+        Set-Content (Join-Path $npm 'codex') '#!/bin/sh'
+        foreach ($dir in $npm, $ps1Only) { Set-Content (Join-Path $dir 'codex.ps1') $ps1Fake }
+        foreach ($dir in $npm, $cmdOnly) { Set-Content (Join-Path $dir 'codex.cmd') $cmdFake }
 
         # A real Codex may share its folder with backlog and node, so reach those through shims.
         foreach ($name in 'backlog', 'node') {
@@ -50,7 +61,8 @@ echo {"type":"thread.started","thread_id":"thread-1"}
         $basePath = @($tools) + @($OrcliteTest.OriginalPath -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'codex*')) }) -join ';'
 
         function Set-CliPath([string[]]$Installed) {
-            $dirs = @($Installed | ForEach-Object { if ($_ -eq 'exe') { $standalone } else { $npm } })
+            $folders = @{ exe = $standalone; npm = $npm; cmd = $cmdOnly; ps1 = $ps1Only }
+            $dirs = @($Installed | ForEach-Object { $folders[$_] })
             $env:PATH = ($dirs + $basePath) -join ';'
         }
 
@@ -73,9 +85,11 @@ echo {"type":"thread.started","thread_id":"thread-1"}
 
     It 'starts and resumes with <name>' -ForEach @(
         @{ name = 'only codex.exe'; installed = @('exe'); expected = 'exe' }
-        @{ name = 'only the npm install'; installed = @('npm'); expected = 'cmd' }
+        @{ name = 'only the npm install'; installed = @('npm'); expected = 'ps1' }
+        @{ name = 'only a codex.cmd'; installed = @('cmd'); expected = 'cmd' }
+        @{ name = 'only a codex.ps1'; installed = @('ps1'); expected = 'ps1' }
         @{ name = 'both, codex.exe first on PATH'; installed = @('exe', 'npm'); expected = 'exe' }
-        @{ name = 'both, npm first on PATH'; installed = @('npm', 'exe'); expected = 'cmd' }
+        @{ name = 'both, npm first on PATH'; installed = @('npm', 'exe'); expected = 'ps1' }
     ) {
         Set-CliPath $installed
 
@@ -83,12 +97,14 @@ echo {"type":"thread.started","thread_id":"thread-1"}
         $r.Code | Should -Be 0 -Because $r.Text
         @(Get-Calls) | Should -HaveCount 1
         @(Get-Calls)[0] | Should -Match "^$expected exec --json "
+        Get-Content $stdin -Raw | Should -Match 'CARD-001'
 
         Remove-Item $log
         $r = Invoke-Wrangle 'resume', 'CARD-001'
         $r.Code | Should -Be 0 -Because $r.Text
         @(Get-Calls) | Should -HaveCount 1
         @(Get-Calls)[0] | Should -Match "^$expected exec resume .* thread-1 -"
+        Get-Content $stdin -Raw | Should -Match '^continue'
     }
 
     It 'names the Codex CLI, not an extension, when there is none' {

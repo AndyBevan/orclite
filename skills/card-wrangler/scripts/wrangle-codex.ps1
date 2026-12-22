@@ -111,13 +111,20 @@ function Get-OrchestratorName {
     $env:CODEX_THREAD_ID
 }
 
-# Starts Codex in the worktree as a hidden process, with its prompt, events and errors in the worker state folder.
+# Runs `codex <CodexArgs>` in a hidden pwsh with stdin, stdout and stderr redirected to files. PowerShell, not this
+# script, finds codex, so the worker runs whatever typing `codex` would: .exe, .cmd, .ps1 or anything else on PATH.
+function Start-Codex([string]$CodexArgs, [string]$Directory, [string]$In, [string]$Out, [string]$Err) {
+    $command = "-NoProfile -Command `"& codex $CodexArgs; exit `$LASTEXITCODE`""
+    Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $command -WorkingDirectory $Directory -PassThru -WindowStyle Hidden -RedirectStandardInput $In -RedirectStandardOutput $Out -RedirectStandardError $Err
+}
+
+# Starts Codex in the worktree, with its prompt, events and errors in the worker state folder.
 function Start-Agent([string]$Worktree, [string]$Prompt) {
     $state = Get-WorkerState (Get-CurrentCard)
     New-Item -ItemType Directory -Path $state.Dir -Force | Out-Null
     Set-Content $state.Prompt $Prompt
-    $arguments = "exec --json --dangerously-bypass-approvals-and-sandbox -C `"$Worktree`" -"
-    $process = Start-Process -FilePath $codex.Source -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardInput $state.Prompt -RedirectStandardOutput $state.Events -RedirectStandardError $state.Errors
+    $quoted = "'$($Worktree.Replace("'", "''"))'"
+    $process = Start-Codex "exec --json --dangerously-bypass-approvals-and-sandbox -C $quoted -" $Worktree $state.Prompt $state.Events $state.Errors
     Set-Content $state.Pid @($process.Id, $process.StartTime.ToFileTimeUtc())
     "worker PID $($process.Id); logs: $($state.Events)"
 }
@@ -133,8 +140,7 @@ function Resume-Agent($Card, [string]$Worktree) {
     $resumeEvents = Join-Path $state.Dir "events-$stamp.jsonl"
     $resumeErrors = Join-Path $state.Dir "errors-$stamp.log"
     Set-Content $resumePrompt $Message
-    $arguments = "exec resume --json --dangerously-bypass-approvals-and-sandbox $threadId -"
-    $process = Start-Process -FilePath $codex.Source -ArgumentList $arguments -WorkingDirectory $Worktree -PassThru -WindowStyle Hidden -RedirectStandardInput $resumePrompt -RedirectStandardOutput $resumeEvents -RedirectStandardError $resumeErrors
+    $process = Start-Codex "exec resume --json --dangerously-bypass-approvals-and-sandbox $threadId -" $Worktree $resumePrompt $resumeEvents $resumeErrors
     Set-Content $state.Pid @($process.Id, $process.StartTime.ToFileTimeUtc())
     "worker PID $($process.Id); logs: $resumeEvents"
 }
@@ -175,7 +181,7 @@ function Remove-AgentSession($Card) {
     $state = Get-WorkerState $Card
     $threadId = Get-ThreadId $state.Events
     if ($threadId) {
-        & $codex.Source delete --force $threadId | Out-Null
+        codex delete --force $threadId | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host "  could not delete Codex session $threadId" -ForegroundColor Yellow; return $false }
     }
     Remove-Item -LiteralPath $state.Dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -184,9 +190,6 @@ function Remove-AgentSession($Card) {
 
 # --- main ------------------------------------------------------------------
 
-# The first Codex on PATH, whatever its extension: the standalone codex.exe or npm's codex.cmd shim. npm also
-# installs codex.ps1 and an extensionless shell script, neither of which Start-Process can run.
-$codex = Get-Command codex -CommandType Application -All -ErrorAction SilentlyContinue |
-    Where-Object Extension -In '.exe', '.cmd', '.bat' | Select-Object -First 1
-if (-not $codex) { Fail 'Codex CLI (codex) not on PATH' }
+# Only checks that there is a Codex to run; which one is left to PowerShell (see Start-Codex).
+if (-not (Get-Command codex -CommandType Application, ExternalScript -ErrorAction SilentlyContinue)) { Fail 'Codex CLI (codex) not on PATH' }
 Invoke-Verb
