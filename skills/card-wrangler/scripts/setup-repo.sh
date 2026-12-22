@@ -58,7 +58,7 @@ init_backlog() {
     (
         cd "$target" || exit 1
         # No agent-instruction block: Backlog.md's "read the overview first" text costs every session.
-        backlog init "$project" --defaults --task-prefix card --zero-padded-ids 3 --integration-mode cli --agent-instructions none --install-claude-agent false --check-branches false --include-remote false --bypass-git-hooks false --auto-open-browser false >/dev/null || die 'backlog init failed'
+        backlog init "$project" --defaults --task-prefix card --zero-padded-ids 3 --no-agent-instructions --check-branches false --include-remote false --bypass-git-hooks false --auto-open-browser false >/dev/null || die 'backlog init failed'
         # `backlog init` cannot set statuses or types, so the template goes over its config.yml.
         IFS= read -r -d '' text < "$templates/backlog-config.yml"
         printf '%s' "${text//\{\{PROJECT\}\}/$project}" > "$config"

@@ -36,7 +36,7 @@ if (Test-Path $config) {
     Push-Location $Target
     try {
         # No agent-instruction block: Backlog.md's "read the overview first" text costs every session.
-        backlog init $ProjectName --defaults --task-prefix card --zero-padded-ids 3 --integration-mode cli --agent-instructions none --install-claude-agent false --check-branches false --include-remote false --bypass-git-hooks false --auto-open-browser false | Out-Null
+        backlog init $ProjectName --defaults --task-prefix card --zero-padded-ids 3 --no-agent-instructions --check-branches false --include-remote false --bypass-git-hooks false --auto-open-browser false | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'backlog init failed' }
         # `backlog init` cannot set statuses or types, so the template goes over its config.yml.
         $text = (Get-Content (Join-Path $templates 'backlog-config.yml') -Raw).Replace('{{PROJECT}}', $ProjectName)
