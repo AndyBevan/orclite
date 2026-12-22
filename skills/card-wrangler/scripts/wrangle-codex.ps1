@@ -164,7 +164,7 @@ function Open-AgentSession($Card) {
     $threadId = Get-ThreadId $state.Events
     if (-not $threadId) { Fail "session id not yet in $($state.Events)" }
     Write-Host "codex resume --include-non-interactive $threadId"
-    if (-not $DryRun) { codex resume --include-non-interactive $threadId }
+    if (-not $DryRun) { & $codex.Source resume --include-non-interactive $threadId }
 }
 
 # Deletes the Codex session and the worker state folder. False if the session could not be deleted.
@@ -175,7 +175,7 @@ function Remove-AgentSession($Card) {
     $state = Get-WorkerState $Card
     $threadId = Get-ThreadId $state.Events
     if ($threadId) {
-        codex delete --force $threadId | Out-Null
+        & $codex.Source delete --force $threadId | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host "  could not delete Codex session $threadId" -ForegroundColor Yellow; return $false }
     }
     Remove-Item -LiteralPath $state.Dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -184,6 +184,9 @@ function Remove-AgentSession($Card) {
 
 # --- main ------------------------------------------------------------------
 
-$codex = Get-Command codex.cmd -ErrorAction SilentlyContinue
-if (-not $codex) { Fail 'codex.cmd not on PATH' }
+# The first Codex on PATH, whatever its extension: the standalone codex.exe or npm's codex.cmd shim. npm also
+# installs codex.ps1 and an extensionless shell script, neither of which Start-Process can run.
+$codex = Get-Command codex -CommandType Application -All -ErrorAction SilentlyContinue |
+    Where-Object Extension -In '.exe', '.cmd', '.bat' | Select-Object -First 1
+if (-not $codex) { Fail 'Codex CLI (codex) not on PATH' }
 Invoke-Verb
