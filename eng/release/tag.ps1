@@ -31,6 +31,8 @@ function Get-SkillsVersion {
 
 if (git -C $Root status --porcelain) { throw 'The working tree is not clean.' }
 
+if (git -C $Root ls-files -- '.changes/unreleased/*.md') { throw 'There are unreleased notes in .changes/unreleased/. Run bump.ps1 first.' }
+
 $tag = "v$(Get-SkillsVersion)"
 $current = git -C $Root branch --show-current
 if ($current -ne $Branch) { throw "On branch '$current', not '$Branch'. Releases are tagged on $Branch." }

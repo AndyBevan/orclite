@@ -32,6 +32,8 @@ function Install-LintTools {
     } else { Write-Host 'PSScriptAnalyzer is already installed' }
 }
 
+& (Join-Path $PSScriptRoot 'hooks/hooks-install.ps1') -DryRun:$DryRun
+
 $pester = Get-Module Pester -ListAvailable | Where-Object { $_.Version -ge [version]'5.0' } | Sort-Object Version | Select-Object -Last 1
 if ($pester) { Write-Host "Pester $($pester.Version) is already installed"; if ($Lint) { Install-LintTools }; exit 0 }
 
