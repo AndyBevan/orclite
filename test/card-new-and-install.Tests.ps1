@@ -99,6 +99,13 @@ Describe "setup-repo [$env:ORCLITE_FLAVOR]" {
         $second | Should -Match 'skip'
     }
 
+    It 'leaves no Backlog.md instructions for agents' {
+        $r = Install-Into @()
+        $r.Code | Should -Be 0 -Because $r.Text
+        Join-Path $r.Dir 'AGENTS.md' | Should -Not -Exist
+        Join-Path $r.Dir 'CLAUDE.md' | Should -Not -Exist
+    }
+
     It 'puts the project name in backlog/config.yml' {
         $r = Install-Into @($(if ($OrcliteFlavor -eq 'sh') { '--project-name' } else { '-ProjectName' }), 'Zebra Project')
         $r.Code | Should -Be 0 -Because $r.Text

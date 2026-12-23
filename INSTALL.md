@@ -16,7 +16,7 @@ The [Quick Start](README.md#quick-start) prompts check all of this for you. You 
 - **PowerShell:** `pwsh` 7.3 or later (Windows, Linux, macOS).
 - **bash:** `bash` 3.2 or later and `jq` (Linux, macOS, WSL).
 
-orclite does not install `backlog` for you. Install it with `npm i -g backlog.md` (or `bun add -g backlog.md`, or `brew install backlog-md`); see the [Backlog.md repo](https://github.com/MrLesk/Backlog.md) for more options.
+orclite does not install `backlog` for you, and needs version 2.0 or later. Install it with `npm i -g backlog.md` (or `bun add -g backlog.md`, or `brew install backlog-md`); see the [Backlog.md repo](https://github.com/MrLesk/Backlog.md) for more options.
 
 The skills carry both a PowerShell and a bash version of every script, and they behave the same.
 
